@@ -1,11 +1,9 @@
 import Link from 'next/link';
 import clsx from 'clsx';
-import ShareBar from '@/components/ShareBar';
 import LessonBlock from '@/components/LessonBlock';
-import { Section } from '@/components/PageHeader';
-import { getLessons, getStaff, getStudents, getExceptions } from '@/lib/data';
+import { getWorld, getExceptions } from '@/lib/data';
 import { groupLessons, type LessonGroup } from '@/lib/group';
-import { createClient } from '@/lib/supabase/server';
+import { issues } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
 import { DAYS, HOURS, SCHOOL_DAYS, hourTime, nowInSchool, todayISO } from '@/lib/constants';
 
@@ -17,181 +15,149 @@ export default async function Today() {
   const now = nowInSchool();
   const schoolDay = SCHOOL_DAYS.includes(now.day);
   const day = schoolDay ? now.day : 1;
-
-  const sb = await createClient();
-  const [students, lessons, staff, exceptions, { data: tasks }] = await Promise.all([
-    getStudents(),
-    getLessons(),
-    getStaff(),
-    getExceptions(today, today),
-    sb.from('tasks').select('id, title, due, status, owner').neq('status', 'done').order('due', { nullsFirst: false }),
-  ]);
+  const [w, exceptions] = await Promise.all([getWorld(), getExceptions(today, today)]);
 
   const cancelled = new Set(exceptions.map((e) => e.lesson_id));
-  const groups = groupLessons(lessons);
-  const todays = groups.filter((g) => g.day === day);
+  const groups = groupLessons(w.lessons).filter((g) => g.day === day);
   const byHour = new Map<number, LessonGroup[]>();
-  for (const g of todays) byHour.set(g.hour, [...(byHour.get(g.hour) ?? []), g]);
-  const hoursToday = HOURS.filter((h) => byHour.has(h.n));
+  for (const g of groups) byHour.set(g.hour, [...(byHour.get(g.hour) ?? []), g]);
+  const hours = HOURS.filter((h) => byHour.has(h.n));
 
-  const focusHour = schoolDay ? (now.hour ?? now.nextHour) : hoursToday[0]?.n ?? null;
-  const isLive = schoolDay && now.hour != null && byHour.has(now.hour);
-  const focus = focusHour ? (byHour.get(focusHour) ?? []).filter((g) => g.status === 'active') : [];
+  const isMine = (g: LessonGroup) => !!me.staffId && g.lessons.some((l) => l.teacher_id === me.staffId || l.co_teacher_id === me.staffId);
+  const mine = groups.filter((g) => g.status === 'active' && isMine(g));
+  const myNext = schoolDay ? mine.find((g) => (now.hour != null ? g.hour >= now.hour : now.nextHour != null && g.hour >= now.nextHour)) : mine[0];
 
-  const active = students.filter((s) => s.status === 'active');
-  const noQ = active.filter((s) => !s.questionnaire_done).length;
-  const weekly = groups.filter((g) => g.status === 'active').length;
-  const flagged = groups.filter((g) => g.needsCheck);
-  const openTasks = tasks ?? [];
-  const overdue = openTasks.filter((t) => t.due && t.due < today);
-  const teachersToday = new Set(todays.map((g) => g.teacher).filter(Boolean)).size;
-
+  const live = schoolDay && now.hour != null ? (byHour.get(now.hour) ?? []).filter((g) => g.status === 'active') : [];
+  const studentsNow = new Set(live.flatMap((g) => g.studentIds)).size;
+  const { noAnswer, flagged, unassigned, clashes } = issues(w);
   const [, m, d] = today.split('-');
-
-  const share = [
-    `*חדר מל"א — יום ${DAYS[day]} ${d}.${m}*`,
-    ...hoursToday.map((h) => {
-      const gs = (byHour.get(h.n) ?? []).filter((g) => g.status === 'active');
-      return gs.length ? `\n*שעה ${h.n}* (${h.from})\n${gs.map((g) => `• ${g.subject} — ${g.teacher ?? ''} · ${g.classes.join(' ')}`).join('\n')}` : '';
-    }),
-  ].join('\n');
+  const first = me.name.split(' ')[0];
+  const weeklyMeetings = new Set(w.lessons.filter((l) => l.status === 'active').map((l) => `${l.day}-${l.hour}-${l.teacher_id}`)).size;
 
   return (
     <>
-      {/* Masthead: the date, set large, like a wall calendar */}
-      <header className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-mist-200 pb-6">
-        <div className="flex items-end gap-5">
-          <div className="num text-[64px] tracking-tight sm:text-[76px]" dir="ltr">{d}.{m}</div>
-          <div className="pb-2">
-            <div className="font-display text-2xl">יום {DAYS[now.day] ?? ''}</div>
-            <div className="text-[15px] text-ink-500">
-              {schoolDay ? `שלום ${me.name.split(' ')[0]}` : 'אין לימודים היום · מוצגת מערכת יום ראשון'}
+      {/* Hero — the one dark, warm block on the page */}
+      <section className="relative mb-10 overflow-hidden rounded-2xl bg-ink-800 px-6 py-7 text-white sm:px-9 sm:py-9">
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-teal-500/25" />
+        <div className="relative flex flex-wrap items-end justify-between gap-8">
+          <div>
+            <div className="text-[15px] text-mist-300">{schoolDay ? `שלום ${first}` : 'אין לימודים היום'}</div>
+            <div className="mt-2 flex items-end gap-4">
+              <span className="num text-[64px] text-white sm:text-[80px]" dir="ltr">{d}.{m}</span>
+              <span className="pb-2 font-display text-2xl text-sun-200 sm:text-3xl">יום {DAYS[now.day] ?? ''}</span>
             </div>
           </div>
-        </div>
-        <ShareBar text={share} />
-      </header>
-
-      <div className="grid gap-12 lg:grid-cols-[1fr_280px]">
-        <div className="space-y-12">
-          {/* Now */}
-          <Section
-            title={isLive ? `עכשיו · שעה ${focusHour}` : focusHour ? `הבא · שעה ${focusHour}` : 'היום'}
-            aside={focusHour ? <span className="text-ink-400" dir="ltr">{hourTime(focusHour)}</span> : null}
-          >
-            {focus.length === 0 ? (
-              <p className="panel-pad text-ink-400">{schoolDay && hoursToday.length === 0 ? 'אין שיעורים בחדר היום.' : 'החדר פנוי בשעה הזו.'}</p>
+          <div className="relative max-w-md space-y-3 text-[15px]">
+            {schoolDay && now.hour != null ? (
+              <p>
+                <span className="text-mist-300">עכשיו שעה {now.hour} · </span>
+                <b>{live.length ? `${live.length} קבוצות בחדר, ${studentsNow} תלמידים` : 'החדר פנוי'}</b>
+                <span className="text-mist-300"> · עד <span dir="ltr">{hourTime(now.hour).split('–')[1]}</span></span>
+              </p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {focus.map((g) => (
-                  <div key={g.key} className={clsx('panel border-r-[3px] border-r-teal-500 p-4', cancelled.has(g.lessons[0].id) && 'opacity-50')}>
-                    <div className="font-display text-xl">{g.subject}</div>
-                    <div className="mt-1 text-[15px] text-ink-600">{[g.teacher, g.coTeacher].filter(Boolean).join(' ו')}</div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {g.classes.map((c) => <span key={c} className="pill-mute">{c}</span>)}
-                      {g.studentIds.length > 0 && <span className="pill-room">{g.studentIds.length} תלמידים</span>}
-                    </div>
-                    {g.lessons[0].from_room && (
-                      <div className="mt-3 text-[13px] text-ink-400">יוצאים מ: {[...new Set(g.lessons.map((l) => l.from_room).filter(Boolean))].join(' · ')}</div>
-                    )}
-                  </div>
-                ))}
+              <p className="text-mist-300">{schoolDay ? (hours.length ? `היום ${hours.length} שעות פעילות בחדר` : 'אין מפגשים בחדר היום') : 'מוצגת מערכת יום ראשון'}</p>
+            )}
+            {myNext && (
+              <div className="rounded-lg bg-white/10 px-4 py-3 backdrop-blur-sm">
+                <div className="text-[13px] font-semibold text-sun-200">המפגש הבא שלך · שעה {myNext.hour}</div>
+                <div className="mt-0.5">
+                  <b className="text-lg">{myNext.subject}</b>
+                  <span className="text-mist-300"> · {myNext.classes.join(' ')} · {myNext.studentIds.length} תלמידים</span>
+                </div>
               </div>
             )}
-          </Section>
-
-          {/* Day timeline */}
-          <Section title={schoolDay ? 'סדר היום' : `יום ${DAYS[day]}`} aside={<Link href="/schedule" className="link">כל השבוע</Link>}>
-            {hoursToday.length === 0 ? (
-              <p className="text-ink-400">אין שיעורים.</p>
-            ) : (
-              <ol className="border-b border-mist-200">
-                {hoursToday.map((h) => {
-                  const past = schoolDay && now.time >= h.to;
-                  const live = schoolDay && now.hour === h.n;
-                  return (
-                    <li key={h.n} className={clsx('flex gap-5 border-t border-mist-200 py-3', past && 'opacity-40', live && 'bg-sun-50')}>
-                      <div className="w-16 shrink-0 pt-0.5">
-                        <div className="num text-xl">{h.n}</div>
-                        <div className="text-[11px] text-ink-400" dir="ltr">{h.from}</div>
-                      </div>
-                      <div className="grid flex-1 gap-1.5 sm:grid-cols-2">
-                        {(byHour.get(h.n) ?? []).map((g) => (
-                          <LessonBlock key={g.key} g={g} cancelled={g.lessons.every((l) => cancelled.has(l.id))} />
-                        ))}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </Section>
+            {me.staffId && !myNext && schoolDay && <p className="text-mist-300">אין לך עוד מפגשים בחדר היום.</p>}
+          </div>
         </div>
+      </section>
 
-        {/* Side column: only what needs action */}
+      <div className="grid gap-12 lg:grid-cols-[1fr_300px]">
+        <section>
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="section-title">{schoolDay ? 'היום בחדר' : `יום ${DAYS[day]} בחדר`}</h2>
+            <Link href="/schedule" className="link text-sm">לכל השבוע</Link>
+          </div>
+          {hours.length === 0 ? (
+            <p className="panel-pad text-ink-400">אין מפגשים.</p>
+          ) : (
+            <ol className="panel divide-y divide-mist-200 overflow-hidden">
+              {hours.map((h) => {
+                const past = schoolDay && now.time >= h.to;
+                const isNow = schoolDay && now.hour === h.n;
+                return (
+                  <li key={h.n} className={clsx('flex gap-4 px-4 py-3 sm:px-5', isNow && 'bg-sun-100', past && 'opacity-50')}>
+                    <div className="w-14 shrink-0 pt-0.5">
+                      <div className="num text-xl">{h.n}</div>
+                      <div className="text-[11px] text-ink-400" dir="ltr">{h.from}</div>
+                      {isNow && <div className="mt-1 text-[11px] font-bold text-sun-700">עכשיו</div>}
+                    </div>
+                    <div className="grid flex-1 gap-1.5 sm:grid-cols-2">
+                      {(byHour.get(h.n) ?? []).map((g) => (
+                        <LessonBlock key={g.key} g={g} mine={isMine(g)} cancelled={g.lessons.every((l) => cancelled.has(l.id))} count />
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {me.staffId && mine.length > 0 && (
+            <p className="mt-3 text-[13px] text-ink-400">
+              <span className="ml-1.5 inline-block h-2.5 w-2.5 translate-y-px rounded-sm bg-sun-100 ring-1 ring-ink-800" />
+              המפגשים שלך מסומנים בצהוב
+            </p>
+          )}
+        </section>
+
         <aside className="space-y-10">
           <div>
-            <div className="eyebrow mb-3">השבוע בחדר</div>
-            <dl className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-4">
+            <h2 className="section-title warm mb-4">דורש החלטה</h2>
+            {noAnswer.length + flagged.length + unassigned.length + clashes.length === 0 ? (
+              <p className="text-[15px] text-ink-400">אין פתוחים. הכול משובץ.</p>
+            ) : (
+              <ul className="space-y-2.5 text-[15px]">
+                {noAnswer.map((g) => (
+                  <li key={g.key} className="rounded-lg bg-sun-100 px-3.5 py-2.5">
+                    <b>אין מענה</b> · {g.classes.join(' ')}
+                    <div className="text-[13px] text-ink-500">יום {DAYS[g.day]}, שעה {g.hour}{g.lessons[0].replaces && ` · במקום ${g.lessons[0].replaces}`}</div>
+                  </li>
+                ))}
+                {clashes.map((c) => (
+                  <li key={c.student.id + c.day + c.hour} className="rounded-lg bg-sun-100 px-3.5 py-2.5">
+                    <Link href={`/students/${c.student.id}`} className="font-bold hover:underline">{c.student.name}</Link> משובץ/ת פעמיים
+                    <div className="text-[13px] text-ink-500">יום {DAYS[c.day]}, שעה {c.hour}</div>
+                  </li>
+                ))}
+                {unassigned.length > 0 && (
+                  <li className="rounded-lg bg-sun-100 px-3.5 py-2.5">
+                    <b>{unassigned.length} תלמידים</b> בלי שיבוץ בחדר
+                    <div className="text-[13px] text-ink-500">{unassigned.slice(0, 3).map((s) => s.name).join(', ')}{unassigned.length > 3 && '…'}</div>
+                  </li>
+                )}
+                {flagged.length > 0 && (
+                  <li className="px-1 pt-1">
+                    <Link href="/schedule?check=1" className="link">{flagged.length} מפגשים מסומנים לבדיקה</Link>
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <h2 className="section-title mb-4">השבוע</h2>
+            <dl className="grid grid-cols-3 gap-2">
               {[
-                [weekly, 'מפגשים בשבוע'],
-                [active.length, 'תלמידים'],
-                [schoolDay ? teachersToday : staff.length, schoolDay ? 'מורים היום' : 'מורים'],
+                [weeklyMeetings, 'מפגשים'],
+                [w.students.filter((s) => s.status === 'active').length, 'תלמידים'],
+                [w.staff.length, 'מורים'],
               ].map(([n, l]) => (
-                <div key={String(l)} className="flex items-baseline gap-3">
-                  <dt className="num text-[32px]">{n}</dt>
-                  <dd className="text-sm text-ink-500">{l}</dd>
+                <div key={String(l)} className="rounded-lg bg-white px-2 py-3 text-center ring-1 ring-mist-200">
+                  <dt className="num text-[28px] text-teal-600">{n}</dt>
+                  <dd className="mt-1 text-[13px] text-ink-500">{l}</dd>
                 </div>
               ))}
             </dl>
           </div>
-
-          {(flagged.length > 0 || overdue.length > 0 || noQ > 0) && (
-            <div>
-              <div className="eyebrow mb-3">דורש תשומת לב</div>
-              <ul className="space-y-3 text-[15px]">
-                {flagged.slice(0, 5).map((g) => (
-                  <li key={g.key} className="border-r-[3px] border-sun-400 pr-3">
-                    <div className="font-semibold">
-                      {g.status === 'attention' && !g.teacher ? 'אין מענה' : g.subject} · {g.classes.join(' ')}
-                    </div>
-                    <div className="text-[13px] text-ink-500">יום {DAYS[g.day]}, שעה {g.hour}</div>
-                  </li>
-                ))}
-                {flagged.length > 5 && (
-                  <li><Link href="/schedule?check=1" className="link text-sm">עוד {flagged.length - 5} לבדיקה</Link></li>
-                )}
-                {overdue.map((t) => (
-                  <li key={t.id} className="border-r-[3px] border-sun-400 pr-3">
-                    <div className="font-semibold">{t.title}</div>
-                    <div className="text-[13px] text-ink-500">משימה באיחור{t.owner && ` · ${t.owner}`}</div>
-                  </li>
-                ))}
-                {noQ > 0 && (
-                  <li className="border-r-[3px] border-sun-400 pr-3">
-                    <Link href="/students?q=noq" className="font-semibold hover:underline">{noQ} תלמידים טרם מילאו שאלון</Link>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
-
-          {openTasks.length > 0 && (
-            <div>
-              <div className="mb-3 flex items-baseline justify-between">
-                <div className="eyebrow">משימות פתוחות</div>
-                <Link href="/tasks" className="link text-sm">הכול</Link>
-              </div>
-              <ul className="divide-y divide-mist-200 border-y border-mist-200 text-[15px]">
-                {openTasks.slice(0, 5).map((t) => (
-                  <li key={t.id} className="flex justify-between gap-3 py-2">
-                    <span>{t.title}</span>
-                    {t.due && <span className="shrink-0 text-[13px] text-ink-400" dir="ltr">{t.due.slice(8, 10)}.{t.due.slice(5, 7)}</span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </aside>
       </div>
     </>

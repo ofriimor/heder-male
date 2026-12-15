@@ -26,11 +26,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'הקוד לא נכון' }, { status: 401 });
   }
 
-  const { data: student } = await admin
-    .from('students')
-    .select('id, status')
-    .eq('code_hash', hashStudentCode(clean))
-    .maybeSingle();
+  const hash = hashStudentCode(clean);
+  const { data: student } = await admin.from('students').select('id, status').eq('code_hash', hash).maybeSingle();
 
   await admin.from('login_attempts').insert({ ip, ok: !!student });
   if (!student || student.status === 'inactive') {
@@ -38,7 +35,7 @@ export async function POST(req: NextRequest) {
   }
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(STUDENT_COOKIE, await signStudentSession(student.id), {
+  res.cookies.set(STUDENT_COOKIE, await signStudentSession(student.id, hash), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

@@ -4,9 +4,8 @@ import clsx from 'clsx';
 import PageHeader, { Empty } from '@/components/PageHeader';
 import LogForm from '@/components/LogForm';
 import { Modal } from '@/components/ui';
-import { getLessons, getExceptions } from '@/lib/data';
+import { getWorld, getExceptions, getLogs } from '@/lib/data';
 import { groupLessons } from '@/lib/group';
-import { createClient } from '@/lib/supabase/server';
 import { canEdit, requireStaffer } from '@/lib/auth';
 import { DAYS, dayOfISO, hourTime, todayISO } from '@/lib/constants';
 
@@ -26,12 +25,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const isMgr = me.role === 'manager';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? '') ? sp.date! : todayISO();
   const day = dayOfISO(date);
-  const sb = await createClient();
-  const [lessons, exceptions, { data: logs }] = await Promise.all([
-    getLessons(),
-    getExceptions(date, date),
-    sb.from('lesson_log').select('lesson_id, happened, reason, summary, author_name').eq('date', date),
-  ]);
+  const [{ lessons }, exceptions, logs] = await Promise.all([getWorld(), getExceptions(date, date), getLogs(date, date)]);
 
   const mineOnly = !isMgr && !!me.staffId;
   const todays = lessons
@@ -62,12 +56,12 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       {groups.length === 0 ? (
         <Empty>אין מפגשים בחדר ביום הזה{mineOnly ? ' שמשובצים לך' : ''}.</Empty>
       ) : (
-        <ol className="divide-y divide-mist-200 border-y border-mist-200">
+        <ol className="panel divide-y divide-mist-200 overflow-hidden">
           {groups.map((g) => {
             const lesson = g.lessons[0];
             const log = logOf(lesson.id);
             return (
-              <li key={g.key} className="grid items-center gap-x-6 gap-y-2 py-4 sm:grid-cols-[72px_1fr_auto]">
+              <li key={g.key} className={clsx('grid items-center gap-x-6 gap-y-2 px-4 py-4 sm:grid-cols-[72px_1fr_auto] sm:px-5', !log && 'bg-white', log?.happened && 'bg-teal-50/60', log && !log.happened && 'bg-sun-100/70')}>
                 <div>
                   <div className="num text-2xl">{g.hour}</div>
                   <div className="text-[11px] text-ink-400" dir="ltr">{hourTime(g.hour)}</div>
@@ -83,7 +77,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
                   )}
                 </div>
                 <div>
-                  <Modal title={`${g.subject} · שעה ${g.hour}`} trigger={<button className={log ? 'btn-secondary' : 'btn-primary'}>{log ? 'עדכון' : 'דיווח'}</button>}>
+                  <Modal title={`${g.subject} · שעה ${g.hour}`} trigger={<button className={log ? 'btn-secondary' : 'btn-accent'}>{log ? 'עדכון' : 'דיווח'}</button>}>
                     <LogForm lessonIds={g.lessons.map((l) => l.id)} date={date} current={log} />
                   </Modal>
                 </div>

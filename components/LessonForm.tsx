@@ -90,7 +90,7 @@ export default function LessonForm({
               className="btn-secondary"
               onClick={() =>
                 start(async () => {
-                  const r: Result = await cancelOnce(lesson.id, cancelDate);
+                  const r: Result = await cancelOnce([lesson.id], cancelDate);
                   setMsg(r?.error ?? 'השיעור סומן כמבוטל בתאריך זה');
                 })
               }

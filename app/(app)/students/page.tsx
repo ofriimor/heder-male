@@ -4,7 +4,8 @@ import PageHeader, { Empty } from '@/components/PageHeader';
 import ShareBar from '@/components/ShareBar';
 import StudentForm from '@/components/StudentForm';
 import { Modal } from '@/components/ui';
-import { getLessons, getStudents } from '@/lib/data';
+import { getWorld } from '@/lib/data';
+import { studentTeachers } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
 import { STUDENT_STATUS, sortClasses, gradeOf } from '@/lib/constants';
 
@@ -14,7 +15,8 @@ export const metadata = { title: 'תלמידים' };
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ q?: string; g?: string; s?: string }> }) {
   const sp = await searchParams;
   const me = await requireStaffer();
-  const [students, lessons] = await Promise.all([getStudents(), getLessons()]);
+  const w = await getWorld();
+  const { students, lessons } = w;
   const noq = sp.q === 'noq';
 
   const grades = [...new Set(students.map((s) => gradeOf(s.class)))].sort((a, b) => a.localeCompare(b, 'he'));
@@ -40,7 +42,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       <PageHeader title={noq ? 'טרם מילאו שאלון' : 'תלמידים'} subtitle={`${list.length} תלמידים · ${classes.length} כיתות`}>
         <ShareBar text={share} />
         {me.role === 'manager' && (
-          <Modal title="תלמיד/ה חדש/ה" trigger={<button className="btn-primary">הוספה</button>}>
+          <Modal title="תלמיד/ה חדש/ה" trigger={<button className="btn-accent">הוספת תלמיד/ה</button>}>
             <StudentForm />
           </Modal>
         )}
@@ -60,15 +62,15 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       {list.length === 0 ? (
         <Empty>לא נמצאו תלמידים.</Empty>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="panel overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="border-b border-mist-300">
+              <tr className="border-b border-mist-200 bg-mist-50">
                 <th className="th">שם</th>
                 <th className="th w-24">כיתה</th>
                 <th className="th w-32">שעות בחדר</th>
                 <th className="th hidden w-40 sm:table-cell">שאלון</th>
-                <th className="th hidden w-40 md:table-cell">הערות</th>
+                <th className="th hidden md:table-cell">מורים בחדר</th>
               </tr>
             </thead>
             <tbody>
@@ -81,7 +83,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     </td>
                     <td className="td num text-base text-ink-600">{newClass ? s.class : ''}</td>
                     <td className="td">
-                      <span className="num text-base">{slotsOf(s.id)}</span>
+                      <span className={slotsOf(s.id) ? 'num text-base text-teal-600' : 'text-[14px] text-sun-700'}>{slotsOf(s.id) || 'לא משובץ'}</span>
                     </td>
                     <td className="td hidden sm:table-cell">
                       {s.status !== 'active' ? (
@@ -92,8 +94,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                         <span className="pill-attn">טרם מולא</span>
                       )}
                     </td>
-                    <td className="td hidden text-[14px] text-ink-400 md:table-cell">
-                      {s.schedule_type === 'personal' ? 'מערכת אישית' : s.personal_goal ? 'יש מטרה אישית' : ''}
+                    <td className="td hidden text-[14px] text-ink-500 md:table-cell">
+                      {studentTeachers(w, s).map((t) => t.name).join(' · ')}
                     </td>
                   </tr>
                 );

@@ -354,3 +354,51 @@ exception when others then null; end $$;
 -- After creating the first user in Authentication -> Users, make them manager:
 --   update profiles set role = 'manager', full_name = 'השם שלך' where id = (select id from auth.users where email = 'you@example.com');
 -- =====================================================================
+
+-- =====================================================================
+-- v3: accounts, identity linking, hardening
+-- =====================================================================
+alter table profiles add column if not exists must_change_password boolean not null default false;
+alter table staff add column if not exists subjects text;      -- optional, free text ("שפה, לשון")
+
+-- New auth user -> profile. Links to a staff record by exact name, or by staff_id passed at creation.
+create or replace function handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  sid uuid := nullif(new.raw_user_meta_data->>'staff_id', '')::uuid;
+  nm text := coalesce(new.raw_user_meta_data->>'full_name', '');
+begin
+  if sid is null and nm <> '' then
+    select id into sid from staff where name = nm limit 1;
+  end if;
+  insert into profiles (id, full_name, role, staff_id, must_change_password)
+  values (new.id, nm,
+          coalesce((new.raw_user_meta_data->>'role')::app_role, 'staff'),
+          sid,
+          coalesce((new.raw_user_meta_data->>'must_change_password')::boolean, false))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+create or replace function is_member() returns boolean
+language sql stable set search_path = public as $$ select my_role() is not null $$;
+create or replace function is_editor() returns boolean
+language sql stable set search_path = public as $$ select my_role() in ('manager','staff') $$;
+create or replace function is_manager() returns boolean
+language sql stable set search_path = public as $$ select my_role() = 'manager' $$;
+
+-- Trigger-only and helper functions are not part of the public API.
+revoke execute on function handle_new_user() from public, anon, authenticated;
+revoke execute on function audit() from public, anon, authenticated;
+revoke execute on function my_role() from public, anon;
+grant execute on function my_role() to authenticated;
+
+-- Users may clear their own "must change password" flag (and nothing else on their profile).
+create or replace function clear_password_flag() returns void
+language sql security definer set search_path = public as $$
+  update profiles set must_change_password = false where id = auth.uid()
+$$;
+revoke execute on function clear_password_flag() from public, anon;
+grant execute on function clear_password_flag() to authenticated;
+
+comment on table login_attempts is 'Service-role only (student code rate limiting). No client policies by design.';

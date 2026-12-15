@@ -13,14 +13,16 @@ export default function WeekView({
   today,
   nowHour,
   emptyText = 'אין שיעורים',
+  initialDay,
 }: {
   days: number[];
   cells: Record<string, React.ReactNode>;
   today?: number;
   nowHour?: number | null;
   emptyText?: string;
+  initialDay?: number;
 }) {
-  const [day, setDay] = useState(days.includes(today ?? 0) ? today! : days[0]);
+  const [day, setDay] = useState(initialDay && days.includes(initialDay) ? initialDay : days.includes(today ?? 0) ? today! : days[0]);
   const used = HOURS.filter((h) => days.some((d) => cells[`${d}-${h.n}`] != null));
   const first = used[0]?.n ?? 1;
   const last = used[used.length - 1]?.n ?? 6;
@@ -35,8 +37,8 @@ export default function WeekView({
             <tr>
               <th className="w-[92px]" />
               {days.map((d) => (
-                <th key={d} className={clsx('pb-2 text-right font-display text-[15px] font-normal', d === today ? 'text-teal-600' : 'text-ink-800')}>
-                  {DAYS[d]}
+                <th key={d} className="pb-2 text-right font-display text-[15px] font-normal">
+                  <span className={clsx(d === today ? 'rounded-md bg-sun-200 px-2 py-0.5 text-ink-900' : 'text-ink-800')}>{DAYS[d]}</span>
                 </th>
               ))}
             </tr>

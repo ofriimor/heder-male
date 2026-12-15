@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getStaffer } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 
-const TABLES = ['staff', 'students', 'timetable', 'lessons', 'lesson_students', 'lesson_exceptions', 'slot_off', 'lesson_log', 'track', 'tasks', 'platforms', 'materials', 'documents', 'albums', 'media'];
+const TABLES = ['staff', 'students', 'timetable', 'lessons', 'lesson_students', 'lesson_exceptions', 'slot_off', 'lesson_log', 'track'];
 
 /** Full JSON backup of all tables (file contents stay in Storage). Managers only. */
 export async function GET() {

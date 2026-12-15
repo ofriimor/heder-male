@@ -18,20 +18,21 @@ export function hashStudentCode(code: string) {
   return createHmac('sha256', pepper).update(code.trim()).digest('hex');
 }
 
-export async function signStudentSession(studentId: string) {
-  return new SignJWT({ sid: studentId })
+/** `v` is a short fingerprint of the student's current code hash: resetting the code ends old sessions. */
+export async function signStudentSession(studentId: string, codeHash: string) {
+  return new SignJWT({ sid: studentId, v: codeHash.slice(0, 16) })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('30d')
     .sign(secret());
 }
 
-export async function readStudentSession(): Promise<string | null> {
+export async function readStudentSession(): Promise<{ sid: string; v: string } | null> {
   const token = (await cookies()).get(STUDENT_COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
-    return typeof payload.sid === 'string' ? payload.sid : null;
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
+    return typeof payload.sid === 'string' && typeof payload.v === 'string' ? { sid: payload.sid, v: payload.v } : null;
   } catch {
     return null;
   }

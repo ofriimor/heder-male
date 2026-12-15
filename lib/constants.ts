@@ -7,6 +7,7 @@ export const DAYS: Record<number, string> = {
   6: 'שישי',
 };
 export const SCHOOL_DAYS = [1, 2, 3, 4, 5];
+export const DAY_LETTER = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 
 // Bell schedule — from the room's timetable file. Edit here if it changes.
 export const HOURS: { n: number; from: string; to: string }[] = [
@@ -62,7 +63,7 @@ export const DOC_KINDS: Record<string, string> = {
   pdf: 'PDF',
   text: 'טקסט',
 };
-export const ROLE_LABEL: Record<string, string> = { manager: 'מנהלת', staff: 'צוות', viewer: 'צפייה' };
+export const ROLE_LABEL: Record<string, string> = { manager: 'אדמין', staff: 'צוות', viewer: 'צפייה בלבד' };
 
 /** Current day (1=Sunday) and period in Israel time. */
 export function nowInSchool(d = new Date()) {

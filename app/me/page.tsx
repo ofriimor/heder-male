@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import clsx from 'clsx';
 import WeekView from '@/components/WeekView';
 import Notices from '@/components/Notices';
-import Logo from '@/components/Logo';
+import Brand from '@/components/Logo';
 import { readStudentSession } from '@/lib/student-session';
 import { createAdmin } from '@/lib/supabase/server';
 import { logout } from '../login/actions';
@@ -15,11 +15,13 @@ type L = { id: string; day: number; hour: number; subject: string; replaces: str
 
 /** Student home. Uses the service client, but every query is scoped to the student in the signed session. */
 export default async function StudentHome() {
-  const sid = await readStudentSession();
-  if (!sid) redirect('/login');
+  const session = await readStudentSession();
+  if (!session) redirect('/login');
+  const sid = session.sid;
   const db = createAdmin();
-  const { data: student } = await db.from('students').select('id, name, class, status, questionnaire_done').eq('id', sid).maybeSingle();
-  if (!student || student.status === 'inactive') redirect('/login');
+  const { data: student } = await db.from('students').select('id, name, class, status, questionnaire_done, code_hash').eq('id', sid).maybeSingle();
+  // Deleted, deactivated, or code was reset since this session began → no access.
+  if (!student || student.status === 'inactive' || !student.code_hash || student.code_hash.slice(0, 16) !== session.v) redirect('/logout-student');
 
   const { data: links } = await db.from('lesson_students').select('lesson_id').eq('student_id', sid);
   const ids = (links ?? []).map((l) => l.lesson_id);
@@ -58,7 +60,7 @@ export default async function StudentHome() {
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
       <header className="mb-10 flex items-center justify-between border-b border-mist-200 pb-4">
-        <Logo size="sm" />
+        <Brand />
         <form action={logout}><button className="text-sm text-ink-400 hover:text-ink-800">יציאה</button></form>
       </header>
 

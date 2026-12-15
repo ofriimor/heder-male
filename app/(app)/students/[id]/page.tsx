@@ -5,9 +5,8 @@ import ShareBar from '@/components/ShareBar';
 import StudentForm from '@/components/StudentForm';
 import StudentCode from '@/components/StudentCode';
 import { Modal, ActionForm, Field, Select, ConfirmButton } from '@/components/ui';
-import { getLessons, STUDENT_COLS, type Student } from '@/lib/data';
+import { getWorld, getTrack } from '@/lib/data';
 import { groupLessons } from '@/lib/group';
-import { createClient } from '@/lib/supabase/server';
 import { canEdit, requireStaffer } from '@/lib/auth';
 import { saveStudentNotes, saveTrack, deleteTrack, deleteStudent } from '../../actions';
 import { DAYS, SCHEDULE_TYPE, STUDENT_STATUS, TRACK_TYPES, hourLabel, hourTime, todayISO } from '@/lib/constants';
@@ -17,14 +16,10 @@ export const dynamic = 'force-dynamic';
 export default async function StudentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const me = await requireStaffer();
-  const sb = await createClient();
-  const [{ data }, lessons, { data: track }] = await Promise.all([
-    sb.from('students').select(STUDENT_COLS).eq('id', id).maybeSingle(),
-    getLessons(),
-    sb.from('track').select('*').eq('student_id', id).order('date', { ascending: false }),
-  ]);
-  if (!data) notFound();
-  const s = data as Student;
+  const [w, track] = await Promise.all([getWorld(), getTrack(id)]);
+  const s = w.students.find((x) => x.id === id);
+  if (!s) notFound();
+  const lessons = w.lessons;
   const editor = canEdit(me.role);
   const isMgr = me.role === 'manager';
   const mine = groupLessons(lessons.filter((l) => l.student_ids.includes(id) && l.status === 'active'));
@@ -33,9 +28,9 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
   const share = [`*המערכת של ${s.name} בחדר מל"א*`, ...mine.map((g) => `• יום ${DAYS[g.day]}, ${hourLabel(g.hour)}: ${g.subject}${g.lessons[0].replaces ? ` (במקום ${g.lessons[0].replaces})` : ''}`)].join('\n');
 
-  const trackForm = (t?: Record<string, string | null>) => (
+  const trackForm = (t?: { id: string; date: string; type: string; title: string; notes: string | null; next_step: string | null; staff_name: string | null }) => (
     <ActionForm action={saveTrack}>
-      {t && <input type="hidden" name="id" value={t.id!} />}
+      {t && <input type="hidden" name="id" value={t.id} />}
       <input type="hidden" name="student_id" value={id} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="תאריך"><input type="date" name="date" defaultValue={t?.date ?? todayISO()} className="input" /></Field>
@@ -73,7 +68,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           {/* Goal first: it's the reason the student is in the room */}
           <section>
             <div className="mb-3 flex items-baseline justify-between">
-              <h2>מטרה אישית</h2>
+              <h2 className="section-title">מטרה אישית</h2>
               {editor && (
                 <Modal title="מטרה והערות" trigger={<button className="link text-sm">עריכה</button>}>
                   <ActionForm action={saveStudentNotes}>
@@ -86,7 +81,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               )}
             </div>
             {s.personal_goal ? (
-              <p className="border-r-[3px] border-teal-500 pr-4 text-lg leading-relaxed">{s.personal_goal}</p>
+              <p className="rounded-xl bg-teal-50 px-5 py-4 text-lg leading-relaxed text-ink-800">{s.personal_goal}</p>
             ) : (
               <p className="text-ink-400">עוד לא הוגדרה מטרה.</p>
             )}
@@ -96,8 +91,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
           <section>
             <div className="mb-3 flex items-baseline justify-between">
-              <h2>תיעוד ומעקב</h2>
-              {editor && <Modal title="תיעוד חדש" trigger={<button className="btn-primary">תיעוד חדש</button>}>{trackForm()}</Modal>}
+              <h2 className="section-title">תיעוד ומעקב</h2>
+              {editor && <Modal title="תיעוד חדש" trigger={<button className="btn-accent">תיעוד חדש</button>}>{trackForm()}</Modal>}
             </div>
             {!track?.length ? (
               <p className="text-ink-400">אין עדיין תיעוד.</p>
@@ -127,7 +122,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         </div>
 
         <aside className="space-y-10">
-          <div>
+          <div className="panel p-5">
             <div className="mb-3 flex items-baseline justify-between">
               <div className="eyebrow">בחדר מל&quot;א</div>
               <Link href={`/schedule?lens=student&v=${id}`} className="link text-sm">בתצוגת שבוע</Link>
@@ -143,7 +138,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                       {items.map((g) => (
                         <li key={g.key} className="flex gap-3 text-[15px]">
                           <span className="w-10 shrink-0 text-ink-400" dir="ltr">{hourTime(g.hour).split('–')[0]}</span>
-                          <span><b className="font-semibold">{g.subject}</b> <span className="text-ink-500">· {g.teacher}</span></span>
+                          <span><b className="font-semibold">{g.subject}</b> · {g.lessons[0].teacher_id ? <Link href={`/teachers/${g.lessons[0].teacher_id}`} className="text-ink-500 hover:text-teal-600">{g.teacher}</Link> : <span className="text-ink-500">{g.teacher}</span>}</span>
                         </li>
                       ))}
                     </ul>
@@ -156,7 +151,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           {lastTrack?.next_step && (
             <div>
               <div className="eyebrow mb-2">הצעד הבא שסוכם</div>
-              <p className="bg-sun-100 px-3 py-2 text-[15px]">{lastTrack.next_step}</p>
+              <p className="rounded-lg bg-sun-100 px-3 py-2 text-[15px]">{lastTrack.next_step}</p>
             </div>
           )}
 

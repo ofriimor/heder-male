@@ -3,7 +3,7 @@ import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { staffLogin } from './actions';
-import Logo, { Mark } from '@/components/Logo';
+import { Lockup } from '@/components/Logo';
 
 export default function LoginPage() {
   const [tab, setTab] = useState<'staff' | 'student'>('staff');
@@ -17,41 +17,31 @@ export default function LoginPage() {
     e.preventDefault();
     setSBusy(true);
     setSErr(null);
-    const r = await fetch('/api/student-login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code }),
-    });
+    const r = await fetch('/api/student-login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
     setSBusy(false);
     if (r.ok) router.replace('/me');
     else setSErr(((await r.json().catch(() => ({}))) as { error?: string }).error ?? 'שגיאה');
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1fr_520px]">
-      {/* Brand panel */}
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-ink-800 p-14 text-white lg:flex">
-        <Mark tone="light" className="text-[120px]" />
-        <div>
-          <p className="max-w-md font-display text-[34px] leading-tight">
-            מרחב למידה אחר.
-            <br />
-            <span className="text-mist-400">מערכת אחת לכל מה שקורה בחדר.</span>
-          </p>
-          <p className="mt-6 text-[15px] text-mist-400">חטיבת הביניים איש שלום · כפר יונה</p>
+    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      {/* Brand side */}
+      <section className="relative flex flex-col justify-between overflow-hidden bg-sun-200 px-8 py-8 sm:px-14 lg:py-14">
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-28 hidden h-80 w-80 rounded-full bg-teal-500 lg:block" />
+        <div aria-hidden className="pointer-events-none absolute bottom-24 left-40 hidden h-10 w-10 rounded-lg bg-ink-800 lg:block" />
+        <div className="relative">
+          <Lockup width={420} className="h-auto w-[260px] sm:w-[360px] lg:w-[420px]" />
         </div>
-        {/* quiet timetable grid as texture */}
-        <div aria-hidden className="pointer-events-none absolute -left-10 top-1/2 grid -translate-y-1/2 grid-cols-5 gap-2 opacity-[0.07]">
-          {Array.from({ length: 35 }).map((_, i) => (
-            <span key={i} className={clsx('h-10 w-16 border border-white', (i === 12 || i === 23) && 'bg-white')} />
-          ))}
+        <div className="relative mt-10 hidden max-w-md lg:block">
+          <p className="font-display text-[30px] leading-snug text-ink-800">כִּי עוֹד אַאֲמִין גַּם בָּאָדָם</p>
+          <p className="mt-2 text-[15px] text-ink-600">שאול טשרניחובסקי · מתוך חזון בית הספר</p>
+          <p className="mt-8 text-[15px] font-semibold text-ink-700">חטיבת הביניים איש שלום · כפר יונה</p>
         </div>
       </section>
 
-      {/* Form */}
+      {/* Form side */}
       <section className="flex flex-col justify-center bg-white px-6 py-12 sm:px-14">
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-12 lg:hidden"><Logo size="lg" /></div>
           <h1 className="mb-2">כניסה</h1>
           <p className="mb-8 text-[15px] text-ink-500">פרטי הכניסה מתקבלים מאחראית החדר.</p>
 
@@ -64,18 +54,18 @@ export default function LoginPage() {
             <form action={action} className="space-y-4">
               <div>
                 <label className="label" htmlFor="email">אימייל</label>
-                <input id="email" name="email" type="email" dir="ltr" autoComplete="username" required className="input" />
+                <input id="email" name="email" type="email" dir="ltr" autoComplete="username" required className="input h-11" />
               </div>
               <div>
                 <label className="label" htmlFor="password">סיסמה</label>
-                <input id="password" name="password" type="password" dir="ltr" autoComplete="current-password" required className="input" />
+                <input id="password" name="password" type="password" dir="ltr" autoComplete="current-password" required className="input h-11" />
               </div>
               {state?.error && <p className="text-[14px] text-[#b4372f]">{state.error}</p>}
               <button disabled={pending} className="btn-primary h-11 w-full text-[15px]">{pending ? 'נכנסים…' : 'כניסה'}</button>
             </form>
           ) : (
             <form onSubmit={studentLogin} className="space-y-4">
-              <label className="label" htmlFor="code">הקוד האישי שלך</label>
+              <label className="label" htmlFor="code">הקוד האישי שלך (6 ספרות)</label>
               <input
                 id="code"
                 inputMode="numeric"
@@ -87,7 +77,7 @@ export default function LoginPage() {
                 dir="ltr"
               />
               {sErr && <p className="text-[14px] text-[#b4372f]">{sErr}</p>}
-              <button disabled={sBusy || code.length < 4} className="btn-primary h-11 w-full text-[15px]">{sBusy ? 'בודקים…' : 'כניסה'}</button>
+              <button disabled={sBusy || code.length < 4} className="btn-accent h-11 w-full text-[15px]">{sBusy ? 'בודקים…' : 'כניסה'}</button>
             </form>
           )}
         </div>

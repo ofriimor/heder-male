@@ -10,7 +10,7 @@ export default function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-mist-200 pb-5">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
         <h1>{title}</h1>
@@ -25,7 +25,7 @@ export function Section({ title, aside, children, className }: { title: string; 
   return (
     <section className={className}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2>{title}</h2>
+        <h2 className="section-title">{title}</h2>
         {aside && <div className="text-sm" data-noprint>{aside}</div>}
       </div>
       {children}
@@ -34,5 +34,5 @@ export function Section({ title, aside, children, className }: { title: string; 
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="panel px-5 py-10 text-center text-[15px] text-ink-400">{children}</div>;
+  return <div className="panel px-5 py-12 text-center text-[15px] text-ink-400">{children}</div>;
 }

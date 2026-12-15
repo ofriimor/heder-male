@@ -1,12 +1,27 @@
+import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import Nav from '@/components/Nav';
 import { requireStaffer } from '@/lib/auth';
+import { getWorld } from '@/lib/data';
+import { teacherProfile } from '@/lib/insights';
+import { sortClasses } from '@/lib/constants';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireStaffer();
+  const path = (await headers()).get('x-pathname') ?? '';
+  if (me.mustChangePassword && !path.startsWith('/account')) redirect('/account?first=1');
+
+  const w = await getWorld();
+  const index = {
+    teachers: w.staff.map((t) => ({ id: t.id, name: t.name, info: teacherProfile(w, t).subjects.join(', ') })),
+    students: w.students.map((s) => ({ id: s.id, name: s.name, class: s.class })),
+    classes: [...new Set([...w.timetable.map((t) => t.class), ...w.students.map((s) => s.class)])].sort(sortClasses),
+  };
+
   return (
     <div className="lg:flex">
-      <Nav name={me.name} role={me.role} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
+      <Nav name={me.name} role={me.role} index={index} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-9">{children}</main>
     </div>
   );
 }

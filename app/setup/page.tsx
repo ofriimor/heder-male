@@ -1,7 +1,7 @@
 'use client';
 import { useActionState } from 'react';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
+import { Lockup } from '@/components/Logo';
 import { createFirstManager } from './actions';
 
 export default function SetupPage() {
@@ -9,7 +9,7 @@ export default function SetupPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-white px-6 py-12">
       <div className="w-full max-w-sm">
-        <div className="mb-10"><Logo size="lg" /></div>
+        <div className="mb-10"><Lockup width={260} /></div>
         <h1 className="mb-2">הקמה ראשונה</h1>
         <p className="mb-8 text-[15px] text-ink-500">יצירת חשבון המנהלת. העמוד נסגר אחרי שנוצרה מנהלת אחת.</p>
         {state?.ok ? (

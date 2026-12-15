@@ -1,14 +1,15 @@
 import 'server-only';
-import { createClient } from './supabase/server';
+import { cache } from 'react';
+import { createClient, createAdmin } from './supabase/server';
+import { isDemo, demoWorld } from './demo';
 
 export type Staff = {
   id: string;
   name: string;
   role_title: string | null;
   phone: string | null;
+  subjects: string | null;
   is_lead: boolean;
-  mila_hours: number;
-  individual_hours: number;
   sort: number;
   active: boolean;
 };
@@ -37,78 +38,94 @@ export type Lesson = {
   note: string | null;
   from_room: string | null;
   needs_check: boolean;
-  teacher?: string | null;
-  co_teacher?: string | null;
+  teacher: string | null;
+  co_teacher: string | null;
   student_ids: string[];
 };
-export type TimetableRow = {
-  id: string;
-  class: string;
-  day: number;
-  hour: number;
-  subject: string;
-  teacher: string | null;
-  room: string | null;
-};
+export type TimetableRow = { id: string; class: string; day: number; hour: number; subject: string; teacher: string | null; room: string | null };
 export type SlotOff = { id: string; scope: string; ref: string; day: number; hour: number };
+export type World = { staff: Staff[]; students: Student[]; lessons: Lesson[]; timetable: TimetableRow[]; slotOff: SlotOff[] };
 
-export const STUDENT_COLS =
-  'id, name, class, status, schedule_type, schedule_note, personal_goal, note, questionnaire_done';
+export const STUDENT_COLS = 'id, name, class, status, schedule_type, schedule_note, personal_goal, note, questionnaire_done';
 
-export async function getStaff(): Promise<Staff[]> {
+/** Everything the schedule-centred screens need, in one round of parallel queries, once per request. */
+export const getWorld = cache(async (): Promise<World> => {
+  if (isDemo()) return demoWorld();
   const sb = await createClient();
-  const { data } = await sb.from('staff').select('*').order('sort').order('name');
-  return (data ?? []) as Staff[];
-}
-
-export async function getStudents(): Promise<Student[]> {
-  const sb = await createClient();
-  const { data } = await sb.from('students').select(STUDENT_COLS).order('class').order('name');
-  return (data ?? []) as Student[];
-}
-
-export async function getLessons(): Promise<Lesson[]> {
-  const sb = await createClient();
-  const [{ data: lessons }, { data: links }, staff] = await Promise.all([
-    sb.from('lessons').select('*').order('day').order('hour'),
+  const [staff, students, lessons, links, timetable, slotOff] = await Promise.all([
+    sb.from('staff').select('id, name, role_title, phone, subjects, is_lead, sort, active').order('sort').order('name'),
+    sb.from('students').select(STUDENT_COLS).order('class').order('name'),
+    sb.from('lessons').select('id, day, hour, class, subject, teacher_id, co_teacher_id, replaces, room, status, note, from_room, needs_check').order('day').order('hour'),
     sb.from('lesson_students').select('lesson_id, student_id'),
-    getStaff(),
+    sb.from('timetable').select('id, class, day, hour, subject, teacher, room'),
+    sb.from('slot_off').select('id, scope, ref, day, hour'),
   ]);
-  const byId = new Map(staff.map((s) => [s.id, s.name]));
+  const staffRows = (staff.data ?? []) as Staff[];
+  const nameOf = new Map(staffRows.map((s) => [s.id, s.name]));
   const studentsOf = new Map<string, string[]>();
-  for (const l of links ?? []) {
-    const arr = studentsOf.get(l.lesson_id) ?? [];
-    arr.push(l.student_id);
-    studentsOf.set(l.lesson_id, arr);
-  }
-  return (lessons ?? []).map((l) => ({
-    ...l,
-    teacher: l.teacher_id ? byId.get(l.teacher_id) ?? null : null,
-    co_teacher: l.co_teacher_id ? byId.get(l.co_teacher_id) ?? null : null,
-    student_ids: studentsOf.get(l.id) ?? [],
-  })) as Lesson[];
+  for (const l of links.data ?? []) studentsOf.set(l.lesson_id, [...(studentsOf.get(l.lesson_id) ?? []), l.student_id]);
+  return {
+    staff: staffRows,
+    students: (students.data ?? []) as Student[],
+    lessons: (lessons.data ?? []).map((l) => ({
+      ...l,
+      teacher: l.teacher_id ? nameOf.get(l.teacher_id) ?? null : null,
+      co_teacher: l.co_teacher_id ? nameOf.get(l.co_teacher_id) ?? null : null,
+      student_ids: studentsOf.get(l.id) ?? [],
+    })) as Lesson[],
+    timetable: (timetable.data ?? []) as TimetableRow[],
+    slotOff: (slotOff.data ?? []) as SlotOff[],
+  };
+});
+
+export type Exception = { id: string; lesson_id: string; date: string; kind: string; note: string | null };
+export async function getExceptions(fromISO: string, toISO: string): Promise<Exception[]> {
+  if (isDemo()) return [];
+  const sb = await createClient();
+  const { data } = await sb.from('lesson_exceptions').select('id, lesson_id, date, kind, note').gte('date', fromISO).lte('date', toISO);
+  return (data ?? []) as Exception[];
 }
 
-export async function getTimetable(): Promise<TimetableRow[]> {
+export type Track = { id: string; date: string; type: string; staff_name: string | null; title: string; notes: string | null; next_step: string | null };
+export async function getTrack(studentId: string): Promise<Track[]> {
+  if (isDemo()) return [];
   const sb = await createClient();
-  const { data } = await sb.from('timetable').select('*');
-  return (data ?? []) as TimetableRow[];
+  const { data } = await sb.from('track').select('id, date, type, staff_name, title, notes, next_step').eq('student_id', studentId).order('date', { ascending: false });
+  return (data ?? []) as Track[];
 }
 
-export async function getSlotOff(): Promise<SlotOff[]> {
+export type LogRow = { lesson_id: string; date: string; happened: boolean; reason: string | null; summary: string | null; author_name: string | null };
+export async function getLogs(fromISO: string, toISO: string): Promise<LogRow[]> {
+  if (isDemo()) return [];
   const sb = await createClient();
-  const { data } = await sb.from('slot_off').select('*');
-  return (data ?? []) as SlotOff[];
+  const { data } = await sb.from('lesson_log').select('lesson_id, date, happened, reason, summary, author_name').gte('date', fromISO).lte('date', toISO);
+  return (data ?? []) as LogRow[];
 }
 
-export async function getExceptions(fromISO: string, toISO: string) {
+export type UserRow = { id: string; email: string; full_name: string; role: string; staff_id: string | null; must_change_password: boolean; last_sign_in_at: string | null };
+/** Admin only — caller must have checked the role. */
+export async function getUsers(): Promise<UserRow[]> {
+  if (isDemo()) return [{ id: 'demo', email: 'demo@example.com', full_name: 'דמו', role: 'manager', staff_id: null, must_change_password: false, last_sign_in_at: null }];
   const sb = await createClient();
-  const { data } = await sb
-    .from('lesson_exceptions')
-    .select('id, lesson_id, date, kind, note')
-    .gte('date', fromISO)
-    .lte('date', toISO);
-  return data ?? [];
+  const admin = createAdmin();
+  const [{ data: profiles }, { data: list }] = await Promise.all([
+    sb.from('profiles').select('id, full_name, role, staff_id, must_change_password').order('full_name'),
+    admin.auth.admin.listUsers({ perPage: 500 }),
+  ]);
+  const byId = new Map((list?.users ?? []).map((u) => [u.id, u]));
+  return (profiles ?? []).map((p) => ({
+    ...p,
+    email: byId.get(p.id)?.email ?? '',
+    last_sign_in_at: byId.get(p.id)?.last_sign_in_at ?? null,
+  })) as UserRow[];
+}
+
+export type AuditRow = { id: number; at: string; actor: string | null; tbl: string; op: string; new_row: Record<string, unknown> | null; old_row: Record<string, unknown> | null };
+export async function getAudit(limit = 40): Promise<AuditRow[]> {
+  if (isDemo()) return [];
+  const sb = await createClient();
+  const { data } = await sb.from('audit_log').select('id, at, actor, tbl, op, new_row, old_row').order('id', { ascending: false }).limit(limit);
+  return (data ?? []) as AuditRow[];
 }
 
 export const isOff = (off: SlotOff[], scope: string, ref: string, day: number, hour: number) =>

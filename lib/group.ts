@@ -26,7 +26,7 @@ export function groupLessons(lessons: Lesson[]): LessonGroup[] {
         key,
         day: l.day,
         hour: l.hour,
-        subject: l.subject,
+        subject: l.subject.replace(/\s*\(החל מ[^)]*\)/g, '').trim(),
         teacher: l.teacher ?? null,
         coTeacher: l.co_teacher ?? null,
         classes: [],
