@@ -31,11 +31,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl" suppressHydrationWarning>
       <head>
-        {/* Before first paint: skip the opening animation if it was shown in the last 20 minutes; never restore a mid-page scroll. */}
+        {/* Before first paint: skip the opening animation on a plain reload; never restore a mid-page scroll. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(Date.now()-Number(localStorage.getItem('mila_splash_at')||0)<12e5)document.documentElement.classList.add('no-splash');if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}",
+              "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='reload')document.documentElement.classList.add('no-splash');if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}",
           }}
         />
       </head>

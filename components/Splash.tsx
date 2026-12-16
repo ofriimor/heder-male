@@ -4,13 +4,16 @@ import { Gershayim } from './Logo';
 /* eslint-disable @next/next/no-img-element */
 
 /**
- * Opening animation when the app is opened (again after 20 minutes away). Tap to skip.
+ * Opening animation: when the app is opened, right after signing in, and when coming back after 20 minutes away. Tap to skip.
  * Rendered by the server so it covers the page from the very first paint (no flash of the app underneath);
  * a tiny script in <head> hides it before paint  when it was seen in the last 20 minutes.
  *
  * In: the two halves of the mark swing in and lock together, the name rises letter by letter.
  * Out: the mark softens out of focus, then the app slides in from the side, pushing the yellow screen away.
  */
+/** Once per document: client-side navigations must not replay it. */
+let playedThisLoad = false;
+
 export default function Splash() {
   const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on');
   const [run, setRun] = useState(0);
@@ -38,9 +41,17 @@ export default function Splash() {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setPhase('out'), 2250);
     };
-    // Opened the app (or came back after 20 minutes away) → play; a plain reload doesn't.
-    if (Date.now() - last() < AWAY) setPhase('off');
-    else play();
+    // Play when the app is opened (a fresh load, not a reload) and right after signing in.
+    let fromLogin = false;
+    try {
+      fromLogin = !!sessionStorage.getItem('mila_play');
+      sessionStorage.removeItem('mila_play');
+    } catch {}
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const fresh = !playedThisLoad && nav?.type !== 'reload';
+    playedThisLoad = true;
+    if (fresh || fromLogin) play();
+    else setPhase('off');
     stamp();
     const onVis = () => {
       if (document.visibilityState === 'hidden') stamp();

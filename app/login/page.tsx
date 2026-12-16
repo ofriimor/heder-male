@@ -31,6 +31,9 @@ export default function LoginPage() {
         try {
           localStorage.setItem(PASSKEY_FLAG, '1');
         } catch {}
+        try {
+          sessionStorage.setItem('mila_play', '1');
+        } catch {}
         router.replace('/');
         return;
       }
@@ -60,7 +63,12 @@ export default function LoginPage() {
     setSErr(null);
     const r = await fetch('/api/student-login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
     setSBusy(false);
-    if (r.ok) router.replace('/me');
+    if (r.ok) {
+      try {
+        sessionStorage.setItem('mila_play', '1');
+      } catch {}
+      router.replace('/me');
+    }
     else setSErr(((await r.json().catch(() => ({}))) as { error?: string }).error ?? 'שגיאה');
   }
 
@@ -80,7 +88,15 @@ export default function LoginPage() {
           </div>
 
           {tab === 'staff' ? (
-            <form action={action} className="space-y-4">
+            <form
+              action={action}
+              onSubmit={() => {
+                try {
+                  sessionStorage.setItem('mila_play', '1');
+                } catch {}
+              }}
+              className="space-y-4"
+            >
               {bio && (
                 <>
                   <button type="button" onClick={() => bioLogin()} disabled={bioBusy} className="btn-accent h-12 w-full text-[16px]">
