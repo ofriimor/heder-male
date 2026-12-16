@@ -20,13 +20,18 @@ export function Lockup({ width = 280, className }: { width?: number; className?:
   );
 }
 
-/** Compact brand for headers: mark on a warm tile + wordmark. */
+/** Compact brand for headers: mark + wordmark (bare two-tone mark on dark, warm tile on light). */
 export default function Brand({ tone = 'dark', sub = true }: { tone?: 'dark' | 'light'; sub?: boolean }) {
   return (
     <span className="inline-flex items-center gap-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-sun-200">
-        <Mark size={30} />
-      </span>
+      {tone === 'light' ? (
+        /* On dark surfaces the mark stands on its own: head in warm yellow, figure in teal. */
+        <img src="/brand/mark-light-256.png" width={42} height={42} alt="" aria-hidden className="shrink-0 select-none" draggable={false} />
+      ) : (
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-sun-200">
+          <Mark size={30} />
+        </span>
+      )}
       <span className="leading-none">
         <span className={clsx('block font-display text-[22px]', tone === 'dark' ? 'text-ink-800' : 'text-white')}>מל&quot;א</span>
         {sub && <span className={clsx('mt-1 block text-[11px] font-semibold', tone === 'dark' ? 'text-ink-400' : 'text-mist-400')}>מרחב למידה אחר</span>}
