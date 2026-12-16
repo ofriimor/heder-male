@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Bars, CAT, Donut, Heatmap, OTHER } from '@/components/Charts';
+import { BRAND, Bars, Donut, Heatmap, OTHER } from '@/components/Charts';
 import { requireStaffer } from '@/lib/auth';
 import { getWorld } from '@/lib/data';
 import { groupLessons } from '@/lib/group';
@@ -9,7 +9,7 @@ import { DAYS, SCHOOL_DAYS, STUDENT_STATUS, gradeOf } from '@/lib/constants';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'תמונת מצב' };
 
-const STATUS_COLOR: Record<string, string> = { active: CAT[0], candidate: CAT[1], review: CAT[2], woodwork_only: CAT[4], inactive: OTHER };
+const STATUS_COLOR: Record<string, string> = { active: BRAND.teal, candidate: BRAND.sun, review: BRAND.steel, woodwork_only: BRAND.pink, inactive: OTHER };
 
 export default async function InsightsPage() {
   await requireStaffer();
@@ -102,16 +102,16 @@ export default async function InsightsPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="panel p-5">
           <h2 className="section-title mb-5">שעות בחדר לפי מורה</h2>
-          <Bars data={teachers} unit="שעות בשבוע" />
+          <Bars data={teachers} unit="שעות בשבוע" color={BRAND.teal} />
         </section>
         <div className="space-y-6">
           <section className="panel p-5">
             <h2 className="section-title mb-5">תלמידים בחדר לפי יום</h2>
-            <Bars data={perDay} unit="שיבוצים" color={CAT[2]} />
+            <Bars data={perDay} unit="שיבוצים" color={BRAND.ink} />
           </section>
           <section className="panel p-5">
             <h2 className="section-title mb-5">תלמידים פעילים לפי שכבה</h2>
-            <Bars data={byGrade} unit="תלמידים" color={CAT[1]} />
+            <Bars data={byGrade} unit="תלמידים" color={BRAND.pink} />
           </section>
         </div>
       </div>

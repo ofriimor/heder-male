@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import { DAY_LETTER, DAYS, HOURS, SCHOOL_DAYS } from '@/lib/constants';
 
-/** Categorical order, validated for colour-blind separation (fixed order, never cycled). */
-export const CAT = ['#00978d', '#d39500', '#4a6fc0', '#c4553d', '#8a5bb0'];
-export const OTHER = '#a9b8bf';
+/**
+ * Brand palette (Combination #119 + pink), in a fixed order that keeps neighbours apart for colour-blind readers.
+ * The light tones (pink, yellow) never carry meaning alone: every chart prints its numbers next to the colour.
+ */
+export const BRAND = { ink: '#12354e', teal: '#00978d', pink: '#f9c1ce', steel: '#5d8ba3', sun: '#f2c94c', mist: '#a5c8d1' };
+export const CAT = [BRAND.ink, BRAND.teal, BRAND.pink, BRAND.steel, BRAND.sun];
+export const OTHER = BRAND.mist;
 
 type Slice = { label: string; value: number; color?: string; href?: string };
 
@@ -86,6 +90,19 @@ export function Bars({ data, unit, color = CAT[0] }: { data: { label: string; va
   );
 }
 
+/** Sequential ramp between the two brand blues: light glaucous → dark Tyrian. */
+const STOPS = [
+  [220, 238, 242], // very light glaucous
+  [111, 163, 181], // glaucous, deepened
+  [18, 53, 78], // Tyrian blue
+];
+export const blueRamp = (f: number) => {
+  const x = Math.min(1, Math.max(0, f)) * 2;
+  const i = Math.min(1, Math.floor(x));
+  const k = x - i;
+  return `rgb(${STOPS[i].map((a, j) => Math.round(a + (STOPS[i + 1][j] - a) * k)).join(',')})`;
+};
+
 /** Day × hour grid: one hue, light → dark by value, number in every filled cell. */
 export function Heatmap({ value, unit, hrefOf }: { value: (d: number, h: number) => number; unit: string; hrefOf?: (d: number, h: number) => string }) {
   const all = SCHOOL_DAYS.flatMap((d) => HOURS.map((h) => ({ d, h: h.n, v: value(d, h.n) })));
@@ -105,7 +122,7 @@ export function Heatmap({ value, unit, hrefOf }: { value: (d: number, h: number)
       </div>
       <div className="mt-3 flex items-center gap-2 text-[12px] text-ink-400">
         <span>פחות</span>
-        {[0.15, 0.35, 0.55, 0.75, 1].map((o) => <span key={o} className="h-2.5 w-5 rounded-sm" style={{ background: `rgba(0,151,141,${o})` }} />)}
+        {[0.1, 0.3, 0.5, 0.7, 0.95].map((o) => <span key={o} className="h-2.5 w-5 rounded-sm" style={{ background: blueRamp(o) }} />)}
         <span>יותר {unit}</span>
       </div>
     </div>
@@ -120,8 +137,8 @@ function Row({ d, cells, max, unit, hrefOf }: { d: number; cells: { d: number; h
         <span className="sm:hidden">{DAY_LETTER[d]}</span>
       </span>
       {cells.map((c) => {
-        const strong = c.v / max > 0.55;
-        const style = c.v ? { background: `rgba(0,151,141,${0.15 + 0.85 * (c.v / max)})` } : undefined;
+        const strong = c.v / max > 0.45;
+        const style = c.v ? { background: blueRamp(0.08 + 0.87 * (c.v / max)) } : undefined;
         const cls = `heat-cell grid h-10 sm:h-11 place-items-center rounded-md text-[13px] font-bold ${c.v ? (strong ? 'text-white' : 'text-ink-800') : 'bg-mist-50 text-transparent'}`;
         const label = `יום ${DAYS[d]}, שעה ${c.h}: ${c.v} ${unit}`;
         return hrefOf && c.v ? (
