@@ -101,3 +101,26 @@ export function sortClasses(a: string, b: string) {
 
 /** Hebrew count phrase: n=1 → singular form, otherwise "n plural". */
 export const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
+/** The school this deployment serves. */
+export const SCHOOL = { name: 'איש שלום', kind: 'שש־שנתי', town: 'כפר יונה' };
+
+const HEB_ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+const HEB_TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+const HEB_HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];
+/** Hebrew numerals for 1–999, with gershayim (e.g. 787 → תשפ״ז). */
+export function hebrewNumber(n: number) {
+  let s = HEB_HUNDREDS[Math.floor(n / 100)];
+  let rest = n % 100;
+  if (rest === 15) s += 'טו';
+  else if (rest === 16) s += 'טז';
+  else s += HEB_TENS[Math.floor(rest / 10)] + HEB_ONES[rest % 10];
+  rest = 0;
+  return s.length > 1 ? `${s.slice(0, -1)}״${s.slice(-1)}` : `${s}׳`;
+}
+/** The Hebrew school year: a year starting in September belongs to the Hebrew year that begins that autumn. */
+export function schoolYear(d = new Date()) {
+  const [y, m] = todayISO(d).split('-').map(Number);
+  const heb = (m >= 8 ? y + 1 : y) + 3760;
+  return hebrewNumber(heb % 1000);
+}

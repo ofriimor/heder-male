@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Brand from './Logo';
-import Search, { type SearchIndex } from './Search';
+import School from './School';
 import { logout } from '@/app/login/actions';
 import { ROLE_LABEL } from '@/lib/constants';
 
@@ -20,7 +20,7 @@ const ITEMS: Item[] = [
 ];
 const ADMIN: Item = { href: '/admin', label: 'ניהול', roles: ['manager'] };
 
-export default function Nav({ name, role, index }: { name: string; role: string; index: SearchIndex }) {
+export default function Nav({ name, role }: { name: string; role: string }) {
   const path = usePathname();
   const allow = (i: Item) => !i.roles || i.roles.includes(role);
   const items = ITEMS.filter(allow);
@@ -31,11 +31,10 @@ export default function Nav({ name, role, index }: { name: string; role: string;
       {/* Desktop: dark rail — gives the app its colour and frame */}
       <aside data-noprint className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-ink-800 px-5 py-6 text-white lg:flex">
         <Link href="/" aria-label="דף הבית" className="mb-7"><Brand tone="light" /></Link>
-        <Search index={index} variant="dark" />
         <Link
           href="/ask"
           className={clsx(
-            'ask-link mt-3 flex items-center justify-between rounded-md border px-3 py-2 text-[14px] transition',
+            'ask-link flex items-center justify-between rounded-md border px-3 py-2 text-[14px] transition',
             on('/ask') ? 'border-sun-200 bg-sun-200 font-bold text-ink-900' : 'border-white/15 text-sun-200 hover:border-sun-200/60 hover:bg-white/5',
           )}
         >
@@ -59,6 +58,7 @@ export default function Nav({ name, role, index }: { name: string; role: string;
           ))}
         </nav>
         <div className="mt-auto border-t border-white/10 pt-4">
+          <School tone="light" className="mb-4 px-2" />
           <Link href="/account" className={clsx('flex items-center gap-3 rounded-lg p-2 transition', on('/account') ? 'bg-white/10' : 'hover:bg-white/5')}>
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist-200 text-[13px] font-bold text-ink-800">
               {name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}
@@ -78,8 +78,8 @@ export default function Nav({ name, role, index }: { name: string; role: string;
       </aside>
 
       {/* Mobile: brand bar + search, and a bottom tab bar */}
-      <header data-noprint className="sticky top-0 z-30 border-b border-ink-900 bg-ink-800 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
-        <div className="mb-3 flex items-center justify-between">
+      <header data-noprint className="sticky top-0 z-30 border-b border-ink-900 bg-ink-800 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
+        <div className="flex items-center justify-between">
           <Link href="/" aria-label="דף הבית"><Brand tone="light" sub={false} /></Link>
           <div className="flex items-center gap-2.5">
             <Link
@@ -91,7 +91,6 @@ export default function Nav({ name, role, index }: { name: string; role: string;
             <UserMenu name={name} role={role} isAdmin={allow(ADMIN)} on={on} />
           </div>
         </div>
-        <Search index={index} variant="dark" />
       </header>
 
       <nav data-noprint className="fixed inset-x-0 bottom-0 z-30 flex border-t border-mist-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
@@ -144,6 +143,9 @@ function UserMenu({ name, role, isAdmin, on }: { name: string; role: string; isA
           <div className="border-b border-mist-100 px-3 pb-2.5 pt-1.5">
             <div className="font-bold text-ink-900">{name}</div>
             <div className="text-[12px] text-ink-400">{ROLE_LABEL[role]}</div>
+          </div>
+          <div className="border-b border-mist-100 px-3 py-2.5">
+            <School />
           </div>
           <div className="py-1">
             {item('/insights', 'תמונת מצב')}

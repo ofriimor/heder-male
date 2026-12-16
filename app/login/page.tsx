@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { staffLogin } from './actions';
 import { Lockup } from '@/components/Logo';
+import School from '@/components/School';
 
 export default function LoginPage() {
   const [tab, setTab] = useState<'staff' | 'student'>('staff');
@@ -31,11 +32,12 @@ export default function LoginPage() {
         <div aria-hidden className="pointer-events-none absolute bottom-24 left-40 hidden h-10 w-10 rounded-lg bg-ink-800 lg:block" />
         <div className="relative">
           <Lockup width={420} className="h-auto w-[260px] sm:w-[360px] lg:w-[420px]" />
+          <School className="mt-5 lg:hidden" />
         </div>
         <div className="relative mt-10 hidden max-w-md lg:block">
           <p className="font-display text-[30px] leading-snug text-ink-800">כִּי עוֹד אַאֲמִין גַּם בָּאָדָם</p>
           <p className="mt-2 text-[15px] text-ink-600">שאול טשרניחובסקי · מתוך חזון בית הספר</p>
-          <p className="mt-8 text-[15px] font-semibold text-ink-700">חטיבת הביניים איש שלום · כפר יונה</p>
+          <School className="mt-8" />
         </div>
       </section>
 
