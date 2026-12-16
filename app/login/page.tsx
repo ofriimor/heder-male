@@ -8,6 +8,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import { staffLogin } from './actions';
 import { Mark, Wordmark } from '@/components/Logo';
+import Credit from '@/components/Credit';
 
 export default function LoginPage() {
   const [tab, setTab] = useState<'staff' | 'student'>('staff');
@@ -145,7 +146,7 @@ export default function LoginPage() {
             </form>
           )}
         </div>
-
+        <Credit className="mt-8" />
       </div>
     </main>
   );

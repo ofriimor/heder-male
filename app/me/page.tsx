@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import WeekView from '@/components/WeekView';
 import Notices from '@/components/Notices';
 import Splash from '@/components/Splash';
+import Credit from '@/components/Credit';
 import Brand from '@/components/Logo';
 import { readStudentSession } from '@/lib/student-session';
 import { createAdmin } from '@/lib/supabase/server';
@@ -108,6 +109,7 @@ export default async function StudentHome() {
         </span>
       </div>
       <WeekView days={SCHOOL_DAYS} cells={cells} today={now.day} nowHour={now.hour} emptyText="אין שיעורים ביום הזה" />
+      <Credit className="mt-16" />
     </main>
   );
 }
