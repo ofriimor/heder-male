@@ -18,7 +18,7 @@ const isLight = (hex: string) => {
 type Slice = { label: string; value: number; color?: string; href?: string };
 
 /**
- * Donut: one even ring on a quiet track, rounded slice ends, small gaps between slices.
+ * Donut: one even ring, straight slice ends, a hairline gap between slices.
  * The legend carries the numbers (identity is never by colour alone).
  */
 export function Donut({ data, total, unit, center }: { data: Slice[]; total?: number; unit: string; center?: string }) {
@@ -27,13 +27,12 @@ export function Donut({ data, total, unit, center }: { data: Slice[]; total?: nu
   const W = 16;
   const C = 2 * Math.PI * R;
   const shown = data.filter((d) => d.value > 0).map((d, i) => ({ ...d, color: d.color ?? CAT[i] ?? OTHER }));
-  const gap = shown.length > 1 ? 4 : 0;
+  const gap = shown.length > 1 ? 2 : 0;
   let acc = 0;
   const arcs = shown.map((s) => {
     const len = (s.value / Math.max(sum, 1)) * C;
-    // round caps add W/2 at each end, so draw W + gap shorter and start W/2 + gap/2 later
-    const dash = Math.max(0.001, len - W - gap);
-    const offset = -(acc + W / 2 + gap / 2);
+    const dash = Math.max(0.001, len - gap);
+    const offset = -(acc + gap / 2);
     acc += len;
     return { ...s, dash, offset };
   });
@@ -51,7 +50,7 @@ export function Donut({ data, total, unit, center }: { data: Slice[]; total?: nu
               fill="none"
               stroke={s.color}
               strokeWidth={W}
-              strokeLinecap={shown.length > 1 ? 'round' : 'butt'}
+              strokeLinecap="butt"
               strokeDasharray={`${s.dash} ${C}`}
               strokeDashoffset={s.offset}
               className="donut-slice"

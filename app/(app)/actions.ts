@@ -74,6 +74,15 @@ export async function saveLesson(_: Result, f: FormData): Promise<Result> {
   });
 }
 
+/** Marks the sessions as checked (or flags them again). */
+export async function setNeedsCheck(ids: string[], value: boolean): Promise<Result> {
+  return run(async () => {
+    await requireManager();
+    if (!ids.length) throw new Error('חסר מפגש');
+    check(await (await createClient()).from('lessons').update({ needs_check: value }).in('id', ids));
+  });
+}
+
 export async function deleteLesson(id: string): Promise<Result> {
   return run(async () => {
     await requireManager();
@@ -275,6 +284,33 @@ export async function removeStaffPhoto(staffId: string): Promise<Result> {
     const { data: s } = await admin.from('staff').select('photo_path, photo_v').eq('id', staffId).single();
     if (s?.photo_path) await admin.storage.from('avatars').remove([s.photo_path]);
     check(await admin.from('staff').update({ photo_path: null, photo_v: (s?.photo_v ?? 0) + 1 }).eq('id', staffId));
+  });
+}
+
+/** Photo for a signed-in user who isn't linked to a teacher (stored on the profile). */
+export async function setMyPhoto(f: FormData): Promise<Result> {
+  return run(async () => {
+    const me = await requireStaffer();
+    const file = f.get('photo');
+    if (!(file instanceof File) || file.size === 0) throw new Error('לא נבחרה תמונה');
+    if (file.size > 1024 * 1024 || !/^image\/(webp|jpeg|png)$/.test(file.type)) throw new Error('התמונה לא תקינה');
+    const admin = createAdmin();
+    const { data: p } = await admin.from('profiles').select('photo_path, photo_v').eq('id', me.id).single();
+    const path = `u-${me.id}/${randomInt(1e9)}.${file.type.split('/')[1]}`;
+    const up = await admin.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: true });
+    if (up.error) throw new Error('ההעלאה נכשלה');
+    check(await admin.from('profiles').update({ photo_path: path, photo_v: (p?.photo_v ?? 0) + 1 }).eq('id', me.id));
+    if (p?.photo_path) await admin.storage.from('avatars').remove([p.photo_path]);
+  });
+}
+
+export async function removeMyPhoto(): Promise<Result> {
+  return run(async () => {
+    const me = await requireStaffer();
+    const admin = createAdmin();
+    const { data: p } = await admin.from('profiles').select('photo_path, photo_v').eq('id', me.id).single();
+    if (p?.photo_path) await admin.storage.from('avatars').remove([p.photo_path]);
+    check(await admin.from('profiles').update({ photo_path: null, photo_v: (p?.photo_v ?? 0) + 1 }).eq('id', me.id));
   });
 }
 

@@ -16,8 +16,19 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const linked = w.staff.find((s) => s.id === me.staffId);
   return (
     <div className="max-w-xl">
-      <div className="eyebrow mb-1">החשבון שלי</div>
-      <h1>{me.name}</h1>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div>
+          <div className="eyebrow mb-1">החשבון שלי</div>
+          <h1>{me.name}</h1>
+        </div>
+        <div className="sm:mr-auto">
+          {linked ? (
+            <PhotoUpload staffId={linked.id} name={linked.name} src={photoOf(linked)} size={64} />
+          ) : (
+            <PhotoUpload name={me.name} src={me.photo} size={64} />
+          )}
+        </div>
+      </div>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-[15px]">
         <div className="panel px-4 py-3"><dt className="eyebrow">כניסה עם</dt><dd className="mt-1" dir="ltr">{loginLabel(me.email)}</dd></div>
         <div className="panel px-4 py-3"><dt className="eyebrow">הרשאה</dt><dd className="mt-1">{ROLE_LABEL[me.role]}</dd></div>
@@ -27,12 +38,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </div>
       </dl>
 
-      {linked && (
-        <section className="mt-10">
-          <h2 className="section-title mb-4">תמונת פרופיל</h2>
-          <PhotoUpload staffId={linked.id} name={linked.name} src={photoOf(linked)} />
-        </section>
-      )}
 
       <section className="mt-12">
         <h2 className="section-title mb-2">כניסה מהירה</h2>

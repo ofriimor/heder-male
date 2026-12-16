@@ -1,13 +1,14 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import WeekView from './WeekView';
 import LessonBlock from './LessonBlock';
 import LessonForm from './LessonForm';
 import SlotOffForm from './SlotOffForm';
 import { Modal, ActionForm, Field, ConfirmButton } from './ui';
-import { saveTimetableCell, cancelOnce, restoreOnce } from '@/app/(app)/actions';
+import { saveTimetableCell, cancelOnce, restoreOnce, setNeedsCheck } from '@/app/(app)/actions';
 import type { World, Exception, Lesson } from '@/lib/data';
 import { groupLessons, type LessonGroup } from '@/lib/group';
 import { DAYS, HOURS, SCHOOL_DAYS, hourTime, sortClasses } from '@/lib/constants';
@@ -345,6 +346,7 @@ function GroupDetail({ g, world: w, isAdmin }: { g: LessonGroup; world: World; i
       </div>
       {isAdmin && (
         <div className="space-y-4 border-t border-mist-200 pt-5">
+          <CheckToggle ids={g.lessons.map((l) => l.id)} flagged={g.needsCheck} />
           <div className="flex flex-wrap items-end gap-2">
             <Field label="ביטול חד-פעמי בתאריך"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input" /></Field>
             <button
@@ -372,6 +374,42 @@ function GroupDetail({ g, world: w, isAdmin }: { g: LessonGroup; world: World; i
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** One tap to clear (or set) the "לבדיקה" mark on a session. */
+function CheckToggle({ ids, flagged }: { ids: string[]; flagged: boolean }) {
+  const [on, setOn] = useState(flagged);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  return (
+    <div className={clsx('flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3', on ? 'bg-sun-100' : 'bg-mist-50')}>
+      <span className="text-[15px]">
+        {on ? (
+          <>
+            <span className="ml-2 rounded-full bg-sun-200 px-2 text-[12px] font-bold text-ink-800">לבדיקה</span>המפגש מסומן לבדיקה
+          </>
+        ) : (
+          'המפגש לא מסומן לבדיקה'
+        )}
+      </span>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await setNeedsCheck(ids, !on);
+            if (!r?.error) {
+              setOn(!on);
+              router.refresh();
+            }
+          })
+        }
+        className={on ? 'btn-primary' : 'btn-secondary'}
+      >
+        {pending ? 'רגע…' : on ? 'נבדק, להסיר סימון' : 'לסמן לבדיקה'}
+      </button>
     </div>
   );
 }

@@ -485,3 +485,7 @@ revoke all on webauthn_challenges from anon, authenticated;
 alter table staff add column if not exists photo_path text;
 alter table staff add column if not exists photo_v int not null default 0;
 insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false) on conflict (id) do nothing;
+
+-- v8: a photo for users who aren't linked to a teacher (e.g. the admin)
+alter table profiles add column if not exists photo_path text;
+alter table profiles add column if not exists photo_v int not null default 0;

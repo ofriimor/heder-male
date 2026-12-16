@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
 
   const w = await getWorld();
-  const photo = photoOf(w.staff.find((s) => s.id === me.staffId));
+  const photo = photoOf(w.staff.find((s) => s.id === me.staffId)) ?? me.photo;
   return (
     <div className="lg:flex">
       <Splash />

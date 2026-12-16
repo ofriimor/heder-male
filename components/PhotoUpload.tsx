@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Avatar from './Avatar';
-import { removeStaffPhoto, setStaffPhoto } from '@/app/(app)/actions';
+import { removeMyPhoto, removeStaffPhoto, setMyPhoto, setStaffPhoto } from '@/app/(app)/actions';
 
 /** Square-crops and shrinks the photo in the browser (320px WebP), then uploads it. */
 async function shrink(file: File): Promise<Blob> {
@@ -15,7 +15,8 @@ async function shrink(file: File): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('x'))), type, 0.86));
 }
 
-export default function PhotoUpload({ staffId, name, src }: { staffId: string; name: string; src?: string }) {
+/** With a staffId: that teacher's photo. Without: the signed-in user's own photo. */
+export default function PhotoUpload({ staffId, name, src, size = 72 }: { staffId?: string; name: string; src?: string; size?: number }) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export default function PhotoUpload({ staffId, name, src }: { staffId: string; n
   return (
     <div className="flex items-center gap-4">
       <button type="button" onClick={() => input.current?.click()} className="group relative rounded-full" aria-label="החלפת תמונה">
-        <Avatar name={name} src={preview} size={72} />
+        <Avatar name={name} src={preview} size={size} />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-ink-900/45 text-[12px] font-bold text-white opacity-0 transition group-hover:opacity-100">
           החלפה
         </span>
@@ -41,7 +42,7 @@ export default function PhotoUpload({ staffId, name, src }: { staffId: string; n
               disabled={pending}
               onClick={() =>
                 start(async () => {
-                  const r = await removeStaffPhoto(staffId);
+                  const r = staffId ? await removeStaffPhoto(staffId) : await removeMyPhoto();
                   if (r?.error) return setErr(r.error);
                   setPreview(undefined);
                   router.refresh();
@@ -70,7 +71,7 @@ export default function PhotoUpload({ staffId, name, src }: { staffId: string; n
               const blob = await shrink(file);
               const fd = new FormData();
               fd.append('photo', new File([blob], 'photo', { type: blob.type }));
-              const r = await setStaffPhoto(staffId, fd);
+              const r = staffId ? await setStaffPhoto(staffId, fd) : await setMyPhoto(fd);
               if (r?.error) return setErr(r.error);
               setPreview(URL.createObjectURL(blob));
               router.refresh();

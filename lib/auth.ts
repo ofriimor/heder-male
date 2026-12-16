@@ -12,6 +12,8 @@ export type Staffer = {
   role: Role;
   staffId: string | null;
   mustChangePassword: boolean;
+  /** Own photo URL when the user isn't linked to a teacher */
+  photo?: string;
 };
 
 /** The signed-in staff member, once per request. */
@@ -21,7 +23,7 @@ export const getStaffer = cache(async (): Promise<Staffer | null> => {
   const { data: claims } = await sb.auth.getClaims();
   const uid = claims?.claims?.sub;
   if (!uid) return null;
-  const { data } = await sb.from('profiles').select('full_name, role, staff_id, must_change_password').eq('id', uid).single();
+  const { data } = await sb.from('profiles').select('full_name, role, staff_id, must_change_password, photo_path, photo_v').eq('id', uid).single();
   if (!data) return null;
   return {
     id: uid,
@@ -30,6 +32,7 @@ export const getStaffer = cache(async (): Promise<Staffer | null> => {
     role: data.role as Role,
     staffId: data.staff_id,
     mustChangePassword: !!data.must_change_password,
+    photo: data.photo_path ? `/api/photo/u/${uid}?v=${data.photo_v ?? 0}` : undefined,
   };
 });
 
