@@ -35,7 +35,6 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const cancelled = new Set(exceptions.map((e) => e.lesson_id));
   const logOf = (id: string) => logs?.find((x) => x.lesson_id === id) ?? null;
   const reported = groups.filter((g) => logOf(g.lessons[0].id)).length;
-  const monthStart = date.slice(0, 8) + '01';
   const [, m, d] = date.split('-');
 
   return (
@@ -50,7 +49,6 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
           <Link href={`/log?date=${shift(date, 1)}`} className="btn-secondary">יום הבא</Link>
           {date !== todayISO() && <Link href="/log" className="btn-quiet">היום</Link>}
         </div>
-        {isMgr && <a href={`/api/export/log?from=${monthStart}&to=${date}`} className="btn-quiet">ייצוא החודש לאקסל</a>}
       </PageHeader>
 
       {groups.length === 0 ? (

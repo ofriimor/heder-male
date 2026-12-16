@@ -20,6 +20,23 @@ try {
   await sql.unsafe(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
   console.log('[migrate] schema applied');
 
+  // One-time data sync (e.g. a backup from the old app), applied once per unique content.
+  if (process.env.DATA_SYNC_SQL_GZ_B64) {
+    const { createHash } = await import('node:crypto');
+    const raw = gunzipSync(Buffer.from(process.env.DATA_SYNC_SQL_GZ_B64, 'base64')).toString('utf8');
+    const hash = createHash('sha256').update(raw).digest('hex').slice(0, 32);
+    const [{ done }] = await sql`select exists(select 1 from applied_syncs where hash = ${hash}) as done`;
+    if (!done) {
+      await sql.begin(async (tx) => {
+        await tx.unsafe(raw);
+        await tx`insert into applied_syncs (hash) values (${hash})`;
+      });
+      console.log(`[migrate] data sync ${hash} applied`);
+    } else {
+      console.log(`[migrate] data sync ${hash} already applied`);
+    }
+  }
+
   const [{ n }] = await sql`select count(*)::int as n from lessons`;
   if (n === 0 && process.env.SEED_SQL_GZ_B64) {
     const seed = gunzipSync(Buffer.from(process.env.SEED_SQL_GZ_B64, 'base64')).toString('utf8');

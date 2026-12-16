@@ -33,6 +33,8 @@ export const hourTime = (n: number) => {
 
 export const STUDENT_STATUS: Record<string, string> = {
   active: 'פעיל/ה',
+  candidate: 'מועמד/ת',
+  review: 'בבדיקה',
   woodwork_only: 'נגרות בלבד',
   inactive: 'לא פעיל/ה',
 };

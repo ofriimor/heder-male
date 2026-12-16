@@ -1,14 +1,13 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
-import ShareBar from '@/components/ShareBar';
 import StudentForm from '@/components/StudentForm';
 import StudentCode from '@/components/StudentCode';
 import Avatar from '@/components/Avatar';
 import { Modal, ActionForm, Field, Select, ConfirmButton } from '@/components/ui';
 import { getWorld, getTrack } from '@/lib/data';
 import { groupLessons } from '@/lib/group';
-import { canEdit, requireStaffer } from '@/lib/auth';
+import { requireStaffer } from '@/lib/auth';
 import { saveStudentNotes, saveTrack, deleteTrack, deleteStudent } from '../../actions';
 import { DAYS, SCHEDULE_TYPE, STUDENT_STATUS, TRACK_TYPES, hourLabel, hourTime, todayISO } from '@/lib/constants';
 
@@ -21,13 +20,11 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const s = w.students.find((x) => x.id === id);
   if (!s) notFound();
   const lessons = w.lessons;
-  const editor = canEdit(me.role);
   const isMgr = me.role === 'manager';
   const mine = groupLessons(lessons.filter((l) => l.student_ids.includes(id) && l.status === 'active'));
   const byDay = [1, 2, 3, 4, 5].map((d) => ({ d, items: mine.filter((g) => g.day === d) })).filter((x) => x.items.length);
   const lastTrack = track?.[0];
 
-  const share = [`*המערכת של ${s.name} בחדר מל"א*`, ...mine.map((g) => `• יום ${DAYS[g.day]}, ${hourLabel(g.hour)}: ${g.subject}${g.lessons[0].replaces ? ` (במקום ${g.lessons[0].replaces})` : ''}`)].join('\n');
 
   const trackForm = (t?: { id: string; date: string; type: string; title: string; notes: string | null; next_step: string | null; staff_name: string | null }) => (
     <ActionForm action={saveTrack}>
@@ -57,7 +54,6 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           `${new Set(mine.map((g) => `${g.day}-${g.hour}`)).size} שעות בחדר בשבוע`,
         ].join(' · ')}
       >
-        <ShareBar text={share} />
         {isMgr && (
           <Modal title="עריכת פרטים" trigger={<button className="btn-secondary">עריכה</button>}>
             <StudentForm s={s} />
@@ -71,7 +67,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <section>
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="section-title">מטרה אישית</h2>
-              {editor && (
+              {isMgr && (
                 <Modal title="מטרה והערות" trigger={<button className="link text-sm">עריכה</button>}>
                   <ActionForm action={saveStudentNotes}>
                     <input type="hidden" name="id" value={id} />
@@ -94,7 +90,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <section>
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="section-title">תיעוד ומעקב</h2>
-              {editor && <Modal title="תיעוד חדש" trigger={<button className="btn-accent">תיעוד חדש</button>}>{trackForm()}</Modal>}
+              {isMgr && <Modal title="תיעוד חדש" trigger={<button className="btn-accent">תיעוד חדש</button>}>{trackForm()}</Modal>}
             </div>
             {!track?.length ? (
               <p className="text-ink-400">אין עדיין תיעוד.</p>
@@ -112,7 +108,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                       {t.next_step && <p className="mt-2 text-[15px]"><span className="font-semibold text-teal-700">הלאה: </span>{t.next_step}</p>}
                       <div className="mt-2 flex gap-4 text-[13px] text-ink-400" data-noprint>
                         {t.staff_name && <span>{t.staff_name}</span>}
-                        {editor && <Modal title="עריכת תיעוד" trigger={<button className="hover:text-ink-800">עריכה</button>}>{trackForm(t)}</Modal>}
+                        {isMgr && <Modal title="עריכת תיעוד" trigger={<button className="hover:text-ink-800">עריכה</button>}>{trackForm(t)}</Modal>}
                         {isMgr && <ConfirmButton className="hover:text-[#b4372f]" run={deleteTrack.bind(null, t.id)}>מחיקה</ConfirmButton>}
                       </div>
                     </div>

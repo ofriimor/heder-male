@@ -24,7 +24,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="lg:flex">
       <Splash greeting={greetingFor(me.name)} status={roomStatus(w, me.staffId)} />
       <Nav name={me.name} role={me.role} index={index} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-9">{children}</main>
+      <div className="relative min-w-0 flex-1">
+        <div aria-hidden className="top-band pointer-events-none absolute inset-x-0 top-0 h-[210px] lg:h-[250px]" />
+        <main className="relative mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-9">{children}</main>
+      </div>
     </div>
   );
 }

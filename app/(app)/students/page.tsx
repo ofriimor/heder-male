@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import PageHeader, { Empty } from '@/components/PageHeader';
-import ShareBar from '@/components/ShareBar';
 import StudentForm from '@/components/StudentForm';
 import Avatar from '@/components/Avatar';
 import { Modal } from '@/components/ui';
@@ -13,7 +12,7 @@ import { STUDENT_STATUS, sortClasses, gradeOf } from '@/lib/constants';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'תלמידים' };
 
-export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ q?: string; g?: string; s?: string }> }) {
+export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ q?: string; g?: string; s?: string; st?: string }> }) {
   const sp = await searchParams;
   const me = await requireStaffer();
   const w = await getWorld();
@@ -24,15 +23,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   let list = students;
   if (sp.g) list = list.filter((s) => gradeOf(s.class) === sp.g);
   if (sp.s) list = list.filter((s) => s.name.includes(sp.s!));
+  if (sp.st) list = list.filter((s) => s.status === sp.st);
+  else if (!noq) list = list.filter((s) => s.status !== 'inactive');
   if (noq) list = list.filter((s) => s.status === 'active' && !s.questionnaire_done);
   list = [...list].sort((a, b) => sortClasses(a.class, b.class) || a.name.localeCompare(b.name, 'he'));
 
   const slotsOf = (id: string) => new Set(lessons.filter((l) => l.status === 'active' && l.student_ids.includes(id)).map((l) => `${l.day}-${l.hour}`)).size;
   const classes = [...new Set(list.map((s) => s.class))];
 
-  const share = (noq ? ['*תלמידים שטרם מילאו שאלון*'] : ['*תלמידי חדר מל"א*'])
-    .concat(classes.map((c) => `\n*${c}*\n${list.filter((s) => s.class === c).map((s) => `• ${s.name}`).join('\n')}`))
-    .join('\n');
 
   const filter = (label: string, href: string, on: boolean) => (
     <Link href={href} className={clsx('seg-item', on && 'seg-item-on')}>{label}</Link>
@@ -41,7 +39,6 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title={noq ? 'טרם מילאו שאלון' : 'תלמידים'} subtitle={`${list.length} תלמידים · ${classes.length} כיתות`}>
-        <ShareBar text={share} />
         {me.role === 'manager' && (
           <Modal title="תלמיד/ה חדש/ה" trigger={<button className="btn-accent">הוספת תלמיד/ה</button>}>
             <StudentForm />
@@ -54,8 +51,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           <input name="s" defaultValue={sp.s} placeholder="חיפוש לפי שם" className="input w-56" />
         </form>
         <div className="seg">
-          {filter('כל השכבות', '/students', !sp.g && !noq)}
+          {filter('כל השכבות', '/students', !sp.g && !noq && !sp.st)}
           {grades.map((g) => filter(`שכבה ${g}`, `/students?g=${encodeURIComponent(g)}`, sp.g === g))}
+        </div>
+        <div className="seg">
+          {(['active', 'candidate', 'review', 'woodwork_only', 'inactive'] as const)
+            .filter((k) => students.some((s) => s.status === k))
+            .map((k) => filter(`${STUDENT_STATUS[k]} (${students.filter((s) => s.status === k).length})`, `/students?st=${k}`, sp.st === k))}
         </div>
         {filter('ללא שאלון', '/students?q=noq', noq)}
       </div>

@@ -12,6 +12,9 @@ export type Staff = {
   is_lead: boolean;
   sort: number;
   active: boolean;
+  kind?: string | null;
+  note?: string | null;
+  mila_hours?: number | null;
 };
 export type Student = {
   id: string;
@@ -44,7 +47,8 @@ export type Lesson = {
 };
 export type TimetableRow = { id: string; class: string; day: number; hour: number; subject: string; teacher: string | null; room: string | null };
 export type SlotOff = { id: string; scope: string; ref: string; day: number; hour: number };
-export type World = { staff: Staff[]; students: Student[]; lessons: Lesson[]; timetable: TimetableRow[]; slotOff: SlotOff[] };
+export type ClassInfo = { class: string; homeroom: string | null; room: string | null; note: string | null };
+export type World = { staff: Staff[]; students: Student[]; lessons: Lesson[]; timetable: TimetableRow[]; slotOff: SlotOff[]; classInfo?: ClassInfo[] };
 
 export const STUDENT_COLS = 'id, name, class, status, schedule_type, schedule_note, personal_goal, note, questionnaire_done';
 
@@ -52,13 +56,14 @@ export const STUDENT_COLS = 'id, name, class, status, schedule_type, schedule_no
 export const getWorld = cache(async (): Promise<World> => {
   if (isDemo()) return demoWorld();
   const sb = await createClient();
-  const [staff, students, lessons, links, timetable, slotOff] = await Promise.all([
-    sb.from('staff').select('id, name, role_title, phone, subjects, is_lead, sort, active').order('sort').order('name'),
+  const [staff, students, lessons, links, timetable, slotOff, classInfo] = await Promise.all([
+    sb.from('staff').select('id, name, role_title, phone, subjects, is_lead, sort, active, kind, note, mila_hours').order('sort').order('name'),
     sb.from('students').select(STUDENT_COLS).order('class').order('name'),
     sb.from('lessons').select('id, day, hour, class, subject, teacher_id, co_teacher_id, replaces, room, status, note, from_room, needs_check').order('day').order('hour'),
     sb.from('lesson_students').select('lesson_id, student_id'),
     sb.from('timetable').select('id, class, day, hour, subject, teacher, room'),
     sb.from('slot_off').select('id, scope, ref, day, hour'),
+    sb.from('class_info').select('class, homeroom, room, note'),
   ]);
   const staffRows = (staff.data ?? []) as Staff[];
   const nameOf = new Map(staffRows.map((s) => [s.id, s.name]));
@@ -75,6 +80,7 @@ export const getWorld = cache(async (): Promise<World> => {
     })) as Lesson[],
     timetable: (timetable.data ?? []) as TimetableRow[],
     slotOff: (slotOff.data ?? []) as SlotOff[],
+    classInfo: (classInfo.data ?? []) as ClassInfo[],
   };
 });
 

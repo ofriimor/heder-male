@@ -159,10 +159,10 @@ export async function saveStudent(_: Result, f: FormData): Promise<Result> {
   });
 }
 
-/** Any staff member may update a student's goal / note / questionnaire flag (narrow update). */
+/** Student goal / note / questionnaire flag — admin only, like every other change to a student. */
 export async function saveStudentNotes(_: Result, f: FormData): Promise<Result> {
   return run(async () => {
-    await requireEditor();
+    await requireManager();
     const id = s(f, 'id');
     if (!id) throw new Error('חסר תלמיד');
     check(
@@ -201,7 +201,7 @@ export async function resetStudentCode(id: string): Promise<Result> {
 
 export async function saveTrack(_: Result, f: FormData): Promise<Result> {
   return run(async () => {
-    const me = await requireEditor();
+    const me = await requireManager();
     const sb = await createClient();
     const id = s(f, 'id');
     const row = {

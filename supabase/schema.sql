@@ -402,3 +402,35 @@ revoke execute on function clear_password_flag() from public, anon;
 grant execute on function clear_password_flag() to authenticated;
 
 comment on table login_attempts is 'Service-role only (student code rate limiting). No client policies by design.';
+
+-- =====================================================================
+-- v4: data from the old app's full backup; admin-only edits of people
+-- =====================================================================
+alter table students drop constraint if exists students_status_check;
+alter table students add constraint students_status_check
+  check (status in ('active','candidate','review','woodwork_only','inactive'));
+
+alter table staff add column if not exists note text;
+alter table staff add column if not exists kind text not null default 'room';   -- 'room' | 'management'
+
+create table if not exists class_info (
+  class text primary key,
+  homeroom text,
+  room text,
+  note text
+);
+alter table class_info enable row level security;
+drop policy if exists r_class_info on class_info;
+create policy r_class_info on class_info for select using (is_member());
+drop policy if exists w_class_info on class_info;
+create policy w_class_info on class_info for all using (is_manager()) with check (is_manager());
+
+-- Students' tracking is part of the student record: only the admin may add or change it.
+drop policy if exists i_track on track;
+create policy i_track on track for insert with check (is_manager());
+drop policy if exists u_track on track;
+create policy u_track on track for update using (is_manager()) with check (is_manager());
+
+-- One-time data syncs applied by scripts/migrate.mjs (keyed by content hash)
+create table if not exists applied_syncs (hash text primary key, at timestamptz not null default now());
+alter table applied_syncs enable row level security;

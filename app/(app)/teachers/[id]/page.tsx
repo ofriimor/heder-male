@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import WeekView from '@/components/WeekView';
 import LessonBlock from '@/components/LessonBlock';
-import ShareBar from '@/components/ShareBar';
 import StaffForm from '@/components/StaffForm';
 import Avatar from '@/components/Avatar';
 import { Modal, ConfirmButton } from '@/components/ui';
@@ -37,7 +36,6 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
   }
   const groups = [...studentsByGroup.values()].filter((g) => g.ids.size);
   const studentById = new Map(w.students.map((s) => [s.id, s]));
-  const share = [`*המערכת של ${t.name} בחדר מל"א*`, ...p.groups.map((g) => `• יום ${DAYS[g.day]}, שעה ${g.hour} (${hourTime(g.hour)}): ${g.subject} · ${g.classes.join(' ')}`)].join('\n');
 
   return (
     <>
@@ -54,7 +52,6 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-noprint>
-          <ShareBar text={share} />
           {isAdmin && (
             <Modal title="עריכת פרטי מורה" trigger={<button className="btn-secondary">עריכה</button>}>
               <StaffForm s={t} />

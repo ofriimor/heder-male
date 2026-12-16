@@ -6,7 +6,6 @@ import WeekView from './WeekView';
 import LessonBlock from './LessonBlock';
 import LessonForm from './LessonForm';
 import SlotOffForm from './SlotOffForm';
-import ShareBar from './ShareBar';
 import { Modal, ActionForm, Field, ConfirmButton } from './ui';
 import { saveTimetableCell, cancelOnce, restoreOnce } from '@/app/(app)/actions';
 import type { World, Exception, Lesson } from '@/lib/data';
@@ -83,16 +82,10 @@ export default function ScheduleExplorer({
     for (const [k, list] of by) out[k] = list.map((g) => block(g, opts));
     return out;
   };
-  const shareOf = (gs: LessonGroup[], head: string) =>
-    [`*${head}*`, ...SCHOOL_DAYS.flatMap((d) => {
-      const list = gs.filter((g) => g.day === d && g.status === 'active');
-      return list.length ? [`\n*יום ${DAYS[d]}*`, ...list.map((g) => `• שעה ${g.hour}: ${g.subject} — ${g.teacher ?? ''} · ${g.classes.join(' ')}`)] : [];
-    })].join('\n');
 
   let title = 'מערכת החדר';
   let subtitle: React.ReactNode = 'כל המפגשים בחדר מל"א בשבוע';
   let cells: Record<string, React.ReactNode> = {};
-  let share = '';
   let picker: React.ReactNode = null;
   let slot: { scope: string; ref: string; label: string } | null = null;
   let body: React.ReactNode = null;
@@ -111,7 +104,6 @@ export default function ScheduleExplorer({
     const gs = onlyCheck ? allGroups.filter((g) => g.needsCheck) : allGroups;
     if (onlyCheck) subtitle = `${gs.length} מפגשים מסומנים לבדיקה`;
     cells = fill(gs);
-    share = shareOf(gs, 'מערכת חדר מל"א');
     picker = (
       <label className="inline-flex items-center gap-2 text-[14px] text-ink-600">
         <input type="checkbox" checked={onlyCheck} onChange={(e) => setOnlyCheck(e.target.checked)} className="accent-teal-500" /> רק מה שמסומן לבדיקה
@@ -121,7 +113,14 @@ export default function ScheduleExplorer({
 
   if (lens === 'class' && cls) {
     title = `כיתה ${cls}`;
-    subtitle = 'המערכת של הכיתה. השעות שבהן יוצאים לחדר מסומנות בירוק';
+    const info = w.classInfo?.find((c) => c.class === cls);
+    subtitle = (
+      <>
+        {info?.homeroom && <span className="block">מחנך/ת: {info.homeroom}{info.room ? ` · חדר ${info.room}` : ''}</span>}
+        <span className="block">השעות שבהן יוצאים לחדר מסומנות בירוק</span>
+        {info?.note && <span className="mt-1 block text-[14px] text-ink-400">{info.note}</span>}
+      </>
+    );
     picker = chips(classes.map((c) => [c, c]), cls, setCls);
     slot = { scope: 'class', ref: cls, label: `כיתה ${cls}` };
     const room = groupLessons(w.lessons.filter((l) => (l.class ?? '').split(/\s+/).includes(cls)));
@@ -156,11 +155,6 @@ export default function ScheduleExplorer({
           </>
         );
       }
-    share = [`*מערכת כיתה ${cls}*`, ...SCHOOL_DAYS.flatMap((d) => [`\n*יום ${DAYS[d]}*`, ...HOURS.flatMap((h) => {
-      const r = room.find((g) => g.day === d && g.hour === h.n && g.status === 'active');
-      const reg = w.timetable.find((t) => t.class === cls && t.day === d && t.hour === h.n);
-      return r ? [`• ${h.n}: מל"א — ${r.subject} (${r.teacher})`] : reg ? [`• ${h.n}: ${reg.subject}`] : [];
-    })])].join('\n');
   }
 
   if (lens === 'teacher') {
@@ -178,7 +172,6 @@ export default function ScheduleExplorer({
       );
       slot = { scope: 'teacher', ref: t.name, label: t.name };
       cells = fill(mine, { showTeacher: false });
-      share = shareOf(mine, `המערכת של ${t.name} בחדר מל"א`);
     }
   }
 
@@ -195,7 +188,6 @@ export default function ScheduleExplorer({
       slot = { scope: 'student', ref: s.id, label: s.name };
       const mine = groupLessons(w.lessons.filter((l) => l.student_ids.includes(s.id))).filter((g) => !off('student', s.id, g.day, g.hour));
       cells = fill(mine, { showClasses: false });
-      share = [`*המערכת של ${s.name} בחדר מל"א*`, ...mine.map((g) => `• יום ${DAYS[g.day]}, שעה ${g.hour} (${hourTime(g.hour)}): ${g.subject}${g.lessons[0].replaces ? ` — במקום ${g.lessons[0].replaces}` : ''}`)].join('\n');
     }
   }
 
@@ -204,10 +196,6 @@ export default function ScheduleExplorer({
     const roomOf = (c: string) => here.find((l) => (l.class ?? '').split(/\s+/).includes(c));
     title = 'מה לומדים עכשיו';
     subtitle = `יום ${DAYS[hd]} · שעה ${hh} · ${hourTime(hh)}`;
-    share = [`*מה לומדים — יום ${DAYS[hd]}, שעה ${hh}*`, ...classes.map((c) => {
-      const r = roomOf(c);
-      return `• ${c}: ${r ? `מל"א — ${r.subject}` : w.timetable.find((t) => t.class === c && t.day === hd && t.hour === hh)?.subject ?? '—'}`;
-    })].join('\n');
     picker = (
       <div className="space-y-3">
         <div className="seg">
@@ -256,7 +244,6 @@ export default function ScheduleExplorer({
           <div className="mt-1.5 text-[15px] text-ink-500">{subtitle}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-noprint>
-          {share && <ShareBar text={share} />}
           {isAdmin && lens === 'room' && (
             <Modal title="מפגש חדש" wide trigger={<button className="btn-accent">מפגש חדש</button>}>
               <LessonForm staff={w.staff} students={w.students} />

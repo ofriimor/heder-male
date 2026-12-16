@@ -14,7 +14,9 @@ export const metadata = { title: 'מורים' };
 export default async function TeachersPage() {
   const me = await requireStaffer();
   const w = await getWorld();
+  const management = w.staff.filter((t) => t.kind === 'management');
   const rows = w.staff
+    .filter((t) => t.kind !== 'management')
     .map((t) => ({ t, p: teacherProfile(w, t) }))
     .sort((a, b) => b.p.slots - a.p.slots || a.t.name.localeCompare(b.t.name, 'he'));
   const totalSlots = rows.reduce((a, r) => a + r.p.slots, 0);
@@ -67,6 +69,20 @@ export default async function TeachersPage() {
           );
         })}
       </div>
+
+      {management.length > 0 && (
+        <section className="mt-12">
+          <h2 className="section-title mb-3">הנהלה ופיקוח</h2>
+          <div className="panel divide-y divide-mist-100">
+            {management.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+                <span className="font-display text-lg">{t.name}</span>
+                <span className="text-[14px] text-ink-500">{[t.role_title, t.note].filter(Boolean).join(' · ')}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }
