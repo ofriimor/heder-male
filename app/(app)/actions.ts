@@ -31,6 +31,7 @@ function check<T extends { error: { message: string } | null }>(r: T) {
   return r;
 }
 function friendly(msg: string) {
+  if (/duplicate key.*staff_name/.test(msg)) return 'כבר יש איש/אשת צוות בשם הזה. הוסיפו משהו שמבדיל, למשל אות משם המשפחה.';
   if (/duplicate key/.test(msg)) return 'כבר קיים פריט כזה';
   if (/violates row-level security|permission denied/.test(msg)) return 'אין הרשאה לפעולה הזו';
   if (/foreign key/.test(msg)) return 'הפריט מקושר לנתונים אחרים';

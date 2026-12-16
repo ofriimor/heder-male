@@ -65,6 +65,7 @@ type Parsed = {
   teacherId?: string;
   studentId?: string;
   ambiguous?: string[];
+  studentTwins?: string[];
 };
 
 function parse(w: World, raw: string): Parsed {
@@ -97,22 +98,37 @@ function parse(w: World, raw: string): Parsed {
     subjList.find((s) => t.includes(s)) ??
     subjList.find((s) => words.some((wd) => wd.length > 2 && (s === wd || s.split(/[\s/]+/).includes(wd))));
 
-  // People: full name first, then a unique first name
-  const nameHit = <T extends { id: string; name: string }>(list: T[]) =>
-    list.find((x) => t.includes(norm(x.name))) ??
-    (() => {
-      const byFirst = list.filter((x) => {
-        const first = norm(x.name).split(' ')[0];
-        return first.length > 1 && words.includes(first);
-      });
-      return byFirst.length === 1 ? byFirst[0] : undefined;
-    })();
-  p.teacherId = nameHit(w.staff)?.id;
-  if (!p.teacherId) {
-    const same = w.staff.filter((x) => words.includes(norm(x.name).split(' ')[0]));
-    if (same.length > 1) p.ambiguous = same.map((x) => x.name);
+  // People: a full name (staff, then students) beats a first name; same names are asked about, never guessed.
+  const full = <T extends { name: string }>(list: T[]) => list.filter((x) => t.includes(norm(x.name)));
+  const first = <T extends { name: string }>(list: T[]) =>
+    list.filter((x) => {
+      const f = norm(x.name).split(' ')[0];
+      return f.length > 1 && words.includes(f);
+    });
+  const pool = w.students.filter((s) => s.status !== 'inactive');
+  const pickStudent = (hits: typeof pool) => {
+    const byClass = hits.filter((s) => compact.includes(s.class));
+    if (byClass.length === 1) return void (p.studentId = byClass[0].id);
+    if (hits.length === 1) return void (p.studentId = hits[0].id);
+    p.studentTwins = hits.map((s) => `${s.name} ${s.class}`);
+  };
+  const staffFull = full(w.staff);
+  const studentFull = full(pool);
+  const longest = (l: { name: string }[]) => Math.max(0, ...l.map((x) => norm(x.name).length));
+  if (staffFull.length && longest(staffFull) >= longest(studentFull)) p.teacherId = staffFull.sort((a, b) => b.name.length - a.name.length)[0].id;
+  else if (studentFull.length) {
+    const L = longest(studentFull);
+    pickStudent(studentFull.filter((s) => norm(s.name).length === L));
   }
-  if (!p.teacherId) p.studentId = nameHit(w.students.filter((s) => s.status !== 'inactive'))?.id;
+  else {
+    const sf = first(w.staff);
+    if (sf.length === 1) p.teacherId = sf[0].id;
+    else if (sf.length > 1) p.ambiguous = sf.map((x) => x.name);
+    else {
+      const pf = first(pool);
+      if (pf.length) pickStudent(pf);
+    }
+  }
   // A subject word that is also a person's name ("שפה") — prefer the person only if a verb about people is present
   return p;
 }
@@ -140,6 +156,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
   if (p.ambiguous && !teacher) {
     return { text: `יש כמה אנשי צוות בשם הזה. למי התכוונת?`, follow: p.ambiguous.map((n) => raw.replace(new RegExp(n.split(' ')[0]), n)) };
   }
+  if (p.studentTwins) return { text: 'יש כמה תלמידים בשם הזה. באיזו כיתה?', follow: p.studentTwins };
   if (/מחנך|מחנכת|מחנכים/.test(t) && (p.cls || p.grade)) {
     const list = (w.classInfo ?? []).filter((c) => (p.cls ? c.class === p.cls : gradeOf(c.class) === p.grade)).sort((a, b) => sortClasses(a.class, b.class));
     if (list.length)
