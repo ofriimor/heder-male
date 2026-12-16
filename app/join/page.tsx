@@ -14,20 +14,18 @@ export default function JoinPage() {
   const [show, setShow] = useState(false);
 
   return (
-    <main className="flex min-h-screen items-start justify-center bg-sun-200 px-4 py-10 sm:items-center">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center gap-3">
-          <Mark size={48} />
-          <div>
-            <div className="font-display text-2xl text-ink-800">הצטרפות לחדר <Wordmark /></div>
-            <div className="text-[14px] text-ink-600">עם קוד ההזמנה שקיבלת</div>
-          </div>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-sun-200 px-4 py-10">
+      <div className="login-in w-full max-w-sm">
+        <div className="mb-7 flex flex-col items-center text-center">
+          <Mark size={72} />
+          <Wordmark className="mt-3 font-display text-4xl text-ink-800" />
+          <div className="mt-2 text-[16px] text-ink-700">הצטרפות עם קוד הזמנה</div>
         </div>
 
-        <div className="panel p-6 shadow-[0_20px_50px_rgba(18,53,78,0.12)]">
+        <div className="rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(18,53,78,0.14)] sm:p-7">
           {state?.step !== 'details' ? (
             <form action={act} className="space-y-4">
-              <label className="label" htmlFor="code">קוד הזמנה (8 ספרות)</label>
+              <label className="label" htmlFor="code">הקוד שקיבלת (8 ספרות)</label>
               <input
                 id="code"
                 name="code"
@@ -46,7 +44,7 @@ export default function JoinPage() {
             <form action={act} className="space-y-4">
               <input type="hidden" name="code" value={state.code} />
               <input type="hidden" name="step" value="details" />
-              <p className="rounded-lg bg-teal-50 px-3 py-2 text-[14px] text-teal-800">
+              <p className="rounded-lg bg-mist-50 px-3 py-2.5 text-center text-[14px] text-ink-700">
                 הקוד תקין. ההרשאה שלך: <b>{ROLE[state.role ?? 'staff']}</b>
               </p>
 
@@ -81,7 +79,7 @@ export default function JoinPage() {
           )}
         </div>
 
-        <p className="mt-5 text-center text-[14px] text-ink-600">
+        <p className="mt-6 text-center text-[14px] text-ink-700">
           כבר יש לך משתמש? <Link href="/login" className="link">לכניסה</Link>
         </p>
       </div>
