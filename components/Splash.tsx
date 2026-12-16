@@ -5,8 +5,8 @@ import { Gershayim } from './Logo';
 
 /**
  * Opening animation, once per browser session (tap to skip).
- * The two halves of the mark sweep in from both sides and click together, a light sheen runs across the mark,
- * the name drops in letter by letter, "מרחב למידה אחר" is underlined, then a short greeting.
+ * The two halves of the mark sweep in from both sides and click together, the name drops in
+ * letter by letter, "מרחב למידה אחר" rises, then a short greeting.
  * The yellow screen rolls up like a blind into the yellow band at the top of the app.
  */
 export default function Splash({ greeting }: { greeting: string }) {
@@ -42,7 +42,6 @@ export default function Splash({ greeting }: { greeting: string }) {
         <div className="splash-click relative h-40 w-40 sm:h-52 sm:w-52">
           <img src="/brand/mark-ink.png" alt="" className="splash-half-a absolute inset-0 h-full w-full" />
           <img src="/brand/mark-teal.png" alt="" className="splash-half-b absolute inset-0 h-full w-full" />
-          <span aria-hidden className="splash-sheen absolute inset-0" />
         </div>
 
         <div className="mt-7 text-center">
@@ -52,9 +51,8 @@ export default function Splash({ greeting }: { greeting: string }) {
             <span className="splash-gersh inline-flex" style={{ animationDelay: '1.05s' }}><Gershayim /></span>
             <span className="splash-letter inline-block" style={{ animationDelay: '.92s' }}>א</span>
           </div>
-          <div className="splash-tag relative mx-auto mt-3 inline-block font-display text-2xl text-ink-800 sm:text-3xl">
+          <div className="splash-tag mx-auto mt-3 inline-block font-display text-2xl text-ink-800 sm:text-3xl">
             מרחב למידה אחר
-            <span aria-hidden className="splash-underline absolute -bottom-1.5 right-0 h-[5px] w-full rounded-full bg-teal-500" />
           </div>
         </div>
       </div>
