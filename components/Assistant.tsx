@@ -60,7 +60,7 @@ export default function Assistant({ first, suggestions }: { first: { q: string; 
           e.preventDefault();
           ask(q);
         }}
-        className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 mt-6 lg:bottom-6"
+        className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 mt-6 lg:bottom-6"
       >
         <div className="flex items-center gap-2 rounded-2xl border border-mist-300 bg-white p-1.5 shadow-[0_10px_30px_rgba(18,53,78,0.12)] focus-within:border-teal-500">
           <input

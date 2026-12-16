@@ -25,6 +25,8 @@ export default function Nav({ name, role }: { name: string; role: string }) {
   const allow = (i: Item) => !i.roles || i.roles.includes(role);
   const items = ITEMS.filter(allow);
   const on = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+  const tabs = items.filter((i) => !i.desktopOnly);
+  const activeIndex = tabs.findIndex((i) => on(i.href));
 
   return (
     <>
@@ -93,18 +95,28 @@ export default function Nav({ name, role }: { name: string; role: string }) {
         </div>
       </header>
 
-      <nav data-noprint className="fixed inset-x-0 bottom-0 z-30 flex border-t border-mist-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {items.filter((i) => !i.desktopOnly).map((i) => (
-          <Link
-            key={i.href}
-            href={i.href}
-            prefetch
-            className={clsx('relative flex-1 py-3.5 text-center text-[14px]', on(i.href) ? 'font-bold text-ink-800' : 'text-ink-400')}
-          >
-            {on(i.href) && <span className="absolute inset-x-[22%] top-0 h-[3px] rounded-b bg-teal-500" />}
-            {i.short ?? i.label}
-          </Link>
-        ))}
+      {/* Mobile: a floating dock in the brand blue; a yellow pill slides to the active tab */}
+      <nav data-noprint className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+10px)] z-30 rounded-2xl bg-ink-800/95 p-1.5 shadow-[0_12px_32px_rgba(11,36,54,0.35)] backdrop-blur lg:hidden">
+        <div className="relative flex">
+          {activeIndex >= 0 && (
+            <span
+              aria-hidden
+              className="dock-pill absolute inset-y-0 right-0 rounded-xl bg-sun-200"
+              style={{ width: `${100 / tabs.length}%`, transform: `translateX(-${activeIndex * 100}%)` }}
+            />
+          )}
+          {tabs.map((i) => (
+            <Link
+              key={i.href}
+              href={i.href}
+              prefetch
+              aria-current={on(i.href) ? 'page' : undefined}
+              className={clsx('relative flex-1 rounded-xl py-2.5 text-center text-[14px] transition-colors active:scale-[.97]', on(i.href) ? 'font-bold text-ink-900' : 'text-mist-300')}
+            >
+              {i.short ?? i.label}
+            </Link>
+          ))}
+        </div>
       </nav>
     </>
   );

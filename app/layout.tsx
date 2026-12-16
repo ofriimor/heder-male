@@ -29,7 +29,16 @@ export const viewport: Viewport = { themeColor: '#12354e', width: 'device-width'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl">
+    <html lang="he" dir="rtl" suppressHydrationWarning>
+      <head>
+        {/* Before first paint: skip the opening animation if it was already seen this session; never restore a mid-page scroll. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('mila_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('no-splash');if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-screen font-sans">{children}</body>
     </html>
   );

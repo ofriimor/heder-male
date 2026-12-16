@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @next/next/no-img-element */
 import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -26,7 +25,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-sun-200 px-4 py-10">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-sun-200 px-4 py-8">
       <div className="login-in w-full max-w-sm">
         <div className="mb-7 flex flex-col items-center text-center">
           <Mark size={88} />
@@ -75,17 +74,6 @@ export default function LoginPage() {
           )}
         </div>
 
-        <figure className="mx-auto mt-9 flex max-w-xs items-center gap-4">
-          <img src="/brand/school-ink.svg" alt="סמל בית הספר איש שלום" width={56} height={46} className="h-[46px] w-14 shrink-0" />
-          <div className="border-r border-ink-800/15 pr-4">
-            <blockquote className="font-display text-[17px] leading-snug text-ink-800">
-              כִּי עוֹד אַאֲמִין גַּם בָּאָדָם,
-              <br />
-              גַּם בְּרוּחוֹ, רוּחַ עָז
-            </blockquote>
-            <figcaption className="mt-1 text-[12px] text-ink-600">שאול טשרניחובסקי · בית ספר איש שלום</figcaption>
-          </div>
-        </figure>
       </div>
     </main>
   );

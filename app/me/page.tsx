@@ -49,12 +49,21 @@ export default async function StudentHome() {
     return { id: e.id, text: `${l?.subject ?? 'שיעור'} ביום ${l ? DAYS[l.day] : ''} ${e.date.slice(8, 10)}.${e.date.slice(5, 7)} (שעה ${l?.hour}) לא מתקיים.` };
   });
 
+  // The whole week: the class timetable, with the room sessions taking their place
+  const { data: tt } = await db.from('timetable').select('day, hour, subject, teacher').eq('class', student.class);
   const cells: Record<string, React.ReactNode> = {};
+  for (const r of tt ?? [])
+    cells[`${r.day}-${r.hour}`] = (
+      <div className="rounded-md bg-mist-50 px-2.5 py-1.5">
+        <div className="text-[14px] font-semibold text-ink-700">{r.subject}</div>
+        {r.teacher && <div className="truncate text-[12px] text-ink-400">{r.teacher}</div>}
+      </div>
+    );
   for (const l of lessons)
     cells[`${l.day}-${l.hour}`] = (
-      <div className="border-r-[3px] border-teal-500 bg-white px-2.5 py-1.5">
-        <div className="text-[14px] font-bold">{l.subject}</div>
-        {l.replaces && <div className="text-[12px] text-ink-400">במקום {l.replaces}</div>}
+      <div className="rounded-md border-r-[3px] border-teal-500 bg-teal-50 px-2.5 py-1.5">
+        <div className="text-[14px] font-bold text-ink-900">{l.subject}</div>
+        <div className="text-[12px] text-teal-700">בחדר מל&quot;א{l.teacher?.name ? ` · ${l.teacher.name}` : ''}</div>
       </div>
     );
 
@@ -95,8 +104,13 @@ export default async function StudentHome() {
         <p className="mb-12 border-r-[3px] border-sun-400 bg-sun-100 px-4 py-3 text-[15px]">עוד לא מילאת את השאלון. אפשר לבקש אותו מהמורה בחדר.</p>
       )}
 
-      <h2 className="mb-4">המערכת שלי בחדר</h2>
-      <WeekView days={SCHOOL_DAYS} cells={cells} today={now.day} nowHour={now.hour} emptyText="אין שיעורים בחדר ביום הזה" />
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2>המערכת שלי</h2>
+        <span className="flex items-center gap-2 text-[13px] text-ink-500">
+          <span className="h-3 w-3 rounded-sm border-r-[3px] border-teal-500 bg-teal-50" /> בחדר מל&quot;א
+        </span>
+      </div>
+      <WeekView days={SCHOOL_DAYS} cells={cells} today={now.day} nowHour={now.hour} emptyText="אין שיעורים ביום הזה" />
     </main>
   );
 }

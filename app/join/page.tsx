@@ -14,12 +14,14 @@ export default function JoinPage() {
   const [show, setShow] = useState(false);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-sun-200 px-4 py-10">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-sun-200 px-4 py-6">
       <div className="login-in w-full max-w-sm">
-        <div className="mb-7 flex flex-col items-center text-center">
-          <Mark size={72} />
-          <Wordmark className="mt-3 font-display text-4xl text-ink-800" />
-          <div className="mt-2 text-[16px] text-ink-700">הצטרפות עם קוד הזמנה</div>
+        <div className="mb-5 flex items-center justify-center gap-3">
+          <Mark size={52} />
+          <div>
+            <Wordmark className="font-display text-3xl text-ink-800" />
+            <div className="text-[14px] text-ink-600">הצטרפות לצוות</div>
+          </div>
         </div>
 
         <div className="rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(18,53,78,0.14)] sm:p-7">
@@ -41,7 +43,7 @@ export default function JoinPage() {
               <button disabled={busy || code.length !== 8} className="btn-accent h-11 w-full text-[15px]">{busy ? 'בודקים…' : 'המשך'}</button>
             </form>
           ) : (
-            <form action={act} className="space-y-4">
+            <form action={act} className="space-y-3.5">
               <input type="hidden" name="code" value={state.code} />
               <input type="hidden" name="step" value="details" />
               <p className="rounded-lg bg-mist-50 px-3 py-2.5 text-center text-[14px] text-ink-700">
@@ -58,9 +60,8 @@ export default function JoinPage() {
               </div>
 
               <div>
-                <label className="label" htmlFor="phone">מספר טלפון</label>
+                <label className="label" htmlFor="phone">מספר טלפון (לכניסה)</label>
                 <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="050-0000000" required className="input h-11" dir="ltr" />
-                <p className="mt-1 text-[12px] text-ink-400">איתו נכנסים לאתר. לא נשלחות הודעות.</p>
               </div>
 
               <div>
@@ -79,7 +80,7 @@ export default function JoinPage() {
           )}
         </div>
 
-        <p className="mt-6 text-center text-[14px] text-ink-700">
+        <p className="mt-4 text-center text-[14px] text-ink-700">
           כבר יש לך משתמש? <Link href="/login" className="link">לכניסה</Link>
         </p>
       </div>
