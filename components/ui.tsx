@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useActionState, useContext, useEffect, useState, useTransition } from 'react';
 import clsx from 'clsx';
+import { createPortal } from 'react-dom';
 import type { Result } from '@/app/(app)/actions';
 
 const ModalCtx = createContext<() => void>(() => {});
@@ -21,30 +22,44 @@ export function Modal({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const html = document.documentElement;
+    html.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      html.style.overflow = '';
+    };
   }, [open]);
   return (
     <>
       <span onClick={() => setOpen(true)} className="contents">{trigger}</span>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" data-noprint>
-          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setOpen(false)} />
-          <div
-            role="dialog"
-            aria-label={title}
-            className={clsx(
-              'relative max-h-[92vh] w-full overflow-y-auto rounded-t-xl border border-mist-200 bg-white p-6 sm:rounded-xl',
-              wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
-            )}
-          >
-            <div className="mb-5 flex items-baseline justify-between gap-4 border-b border-mist-200 pb-3">
-              <h2>{title}</h2>
-              <button onClick={() => setOpen(false)} className="btn-quiet h-auto">סגירה</button>
+      {open &&
+        // Rendered at the end of <body>: page entrance animations must not trap a fixed layer inside them.
+        createPortal(
+          <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" data-noprint>
+            <div className="sheet-backdrop absolute inset-0 bg-ink-900/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={title}
+              className={clsx(
+                'sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-[0_-12px_40px_rgba(11,36,54,0.25)] sm:max-h-[86dvh] sm:rounded-2xl sm:shadow-[0_24px_60px_rgba(11,36,54,0.3)]',
+                wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
+              )}
+            >
+              <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-mist-200 sm:hidden" aria-hidden />
+              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-mist-100 px-5 pb-3.5 pt-3 sm:px-6 sm:pt-5">
+                <h2 className="text-[22px]">{title}</h2>
+                <button onClick={() => setOpen(false)} aria-label="סגירה" className="grid h-9 w-9 place-items-center rounded-full bg-mist-100 text-[18px] leading-none text-ink-600 transition hover:bg-mist-200">
+                  ×
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-6">
+                <ModalCtx.Provider value={() => setOpen(false)}>{children}</ModalCtx.Provider>
+              </div>
             </div>
-            <ModalCtx.Provider value={() => setOpen(false)}>{children}</ModalCtx.Provider>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

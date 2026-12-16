@@ -50,19 +50,22 @@ export async function parseWorkbook(buf: ArrayBuffer): Promise<ImportPayload> {
   const warnings: string[] = [];
   const sheet = (name: string) => wb.worksheets.find((w) => w.name.trim() === name);
 
-  const all = sheet('כל השיעורים');
-  if (!all) throw new Error('בקובץ חסר הגיליון "כל השיעורים"');
-
   const rows = (ws: ExcelJS.Worksheet, from: number) => {
     const out: (string | null)[][] = [];
     ws.eachRow({ includeEmpty: false }, (row, n) => {
       if (n < from) return;
       const vals: (string | null)[] = [];
-      for (let c = 1; c <= Math.max(ws.columnCount, 12); c++) vals.push(txt(row.getCell(c).value));
+      for (let c = 1; c <= Math.max(ws.columnCount, 14); c++) vals.push(txt(row.getCell(c).value));
       out.push(vals);
     });
     return out;
   };
+
+  // The old app's full backup ("גיבוי מלא …xlsx") has its own layout
+  if (sheet('שיבוצים חדר מלא')) return parseBackup(sheet, rows, warnings);
+
+  const all = sheet('כל השיעורים');
+  if (!all) throw new Error('הקובץ לא נראה כמו קובץ המערכות של החדר או גיבוי מלא של האפליקציה');
 
   // ---- lessons
   const lessons: ImportLesson[] = [];
@@ -158,6 +161,100 @@ export async function parseWorkbook(buf: ArrayBuffer): Promise<ImportPayload> {
     }
   }
 
+  return { staff, students, lessons, timetable, warnings: [...new Set(warnings)].slice(0, 30) };
+}
+
+type SheetFn = (name: string) => ExcelJS.Worksheet | undefined;
+type RowsFn = (ws: ExcelJS.Worksheet, from: number) => (string | null)[][];
+
+/** Backup layout: "שיבוצים חדר מלא", "תלמידים", "תצוגה - מערכת תלמידים", "מערכות כיתות". */
+function parseBackup(sheet: SheetFn, rows: RowsFn, warnings: string[]): ImportPayload {
+  type L = ImportLesson & { _only?: string | null };
+  const lessons: L[] = [];
+  for (const r of rows(sheet('שיבוצים חדר מלא')!, 2)) {
+    const [id, day, , hour, cls, teacher, co, subject, replaces, fromRoom, status, note, check, only] = r;
+    const d = Number(day);
+    const h = Number(hour);
+    if (!id || !Number.isInteger(d) || d < 1 || d > 6 || !Number.isInteger(h) || h < 0 || h > 9) continue;
+    if (subject?.includes('ישיבת צוות')) continue;
+    const st = status ?? '';
+    const s: ImportLesson['status'] = /משוחרר/.test(st) ? 'released' : /אין מענה/.test(st) ? 'attention' : 'active';
+    lessons.push({
+      day: d,
+      hour: h,
+      class: cls,
+      teacher: teacher && teacher !== 'כל הצוות' ? teacher : null,
+      co,
+      subject: subject ?? (s === 'released' ? 'משוחררים' : s === 'attention' ? 'אין מענה' : 'מל"א'),
+      replaces,
+      from_room: fromRoom,
+      status: s,
+      note,
+      needs_check: !!check || /לבדוק|לבדיקה/.test(note ?? '') || s === 'attention',
+      students: [],
+      _only: only,
+    });
+  }
+  if (!lessons.length) throw new Error('לא נמצאו מפגשים בגיליון "שיבוצים חדר מלא"');
+
+  const students: { name: string; class: string }[] = [];
+  const seen = new Set<string>();
+  const st = sheet('תלמידים');
+  if (st)
+    for (const r of rows(st, 2)) {
+      const [, name, cls, status] = r;
+      if (!name || /הוסר|עזב/.test(status ?? '')) continue;
+      const c = cls ?? 'לא צוין';
+      if (seen.has(name + '|' + c)) continue;
+      seen.add(name + '|' + c);
+      students.push({ name, class: c });
+    }
+
+  const view = sheet('תצוגה - מערכת תלמידים');
+  if (view)
+    for (const r of rows(view, 2)) {
+      const [name, cls] = r;
+      if (!name || !cls || !seen.has(name + '|' + cls)) continue;
+      DAY_COLS.forEach((dn, i) => {
+        for (const line of (r[2 + i] ?? '').split('\n')) {
+          const m = line.trim().match(/^שעה\s*(\d+):\s*(.+?)(?:\s*\((.+)\))?\s*$/);
+          if (!m) continue;
+          const day = DAYS[dn];
+          const hour = Number(m[1]);
+          const subj = m[2].trim();
+          const who = m[3] ?? '';
+          const cands = lessons.filter(
+            (l) => l.day === day && l.hour === hour && l.status === 'active' && (classesOf(l.class).has(cls) || !l.class) && (!l._only || l._only.includes(name)),
+          );
+          const same = cands.filter((l) => l.subject.split(' (')[0] === subj);
+          const pick = same.find((l) => !who || (l.teacher ?? '') && who.includes(l.teacher ?? '')) ?? same[0] ?? cands[0];
+          if (pick) {
+            if (!pick.students.some((s) => s.name === name && s.class === cls)) pick.students.push({ name, class: cls });
+          } else warnings.push(`לא נמצא מפגש ל${name} (${cls}) ביום ${dn} שעה ${hour}`);
+        }
+      });
+    }
+  for (const l of lessons) delete l._only;
+
+  const slots = new Map<string, { class: string; day: number; hour: number; subjects: string[]; teachers: string[] }>();
+  const tt = sheet('מערכות כיתות');
+  if (tt)
+    for (const r of rows(tt, 2)) {
+      const cls = r[1];
+      const day = Number(r[2]);
+      const hour = Number(r[4]);
+      const subject = r[5];
+      const teacher = r[6];
+      if (!cls || !subject || !Number.isInteger(day) || !Number.isInteger(hour)) continue;
+      const k = `${cls}|${day}|${hour}`;
+      const e = slots.get(k) ?? { class: cls, day, hour, subjects: [], teachers: [] };
+      if (!e.subjects.includes(subject)) e.subjects.push(subject);
+      if (teacher && !e.teachers.includes(teacher)) e.teachers.push(teacher);
+      slots.set(k, e);
+    }
+  const timetable = [...slots.values()].map((e) => ({ class: e.class, day: e.day, hour: e.hour, subject: e.subjects.join(' / '), teacher: e.teachers.join(' · ') || null }));
+
+  const staff = [...new Set(lessons.flatMap((l) => [l.teacher, l.co]).filter((x): x is string => !!x))];
   return { staff, students, lessons, timetable, warnings: [...new Set(warnings)].slice(0, 30) };
 }
 

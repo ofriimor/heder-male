@@ -18,6 +18,7 @@ if (!url) {
 const sql = postgres(url.replace(/\?.*$/, ''), { ssl: 'require', max: 1, onnotice: () => {} });
 try {
   await sql.unsafe(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
+  await sql.unsafe(readFileSync(new URL('../supabase/import_schedule.sql', import.meta.url), 'utf8'));
   console.log('[migrate] schema applied');
 
   // One-time data sync (e.g. a backup from the old app), applied once per unique content.

@@ -12,6 +12,8 @@ export default {
   theme: {
     extend: {
       colors: {
+        /** Page background: a warm, quiet off-white that sits between the yellow and the blues. */
+        paper: '#f8f6f0',
         ink: {
           50: '#eef3f6',
           100: '#d8e3ea',

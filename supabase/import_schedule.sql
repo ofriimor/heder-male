@@ -1,5 +1,4 @@
--- Not applied automatically. Run once in the Supabase SQL editor (or approve the migration)
--- to enable "ייבוא מאקסל" in the admin screen.
+-- Applied on every build by scripts/migrate.mjs (idempotent: create or replace).
 
 -- Atomic schedule import from the room's Excel (called only with the service role).
 -- Keeps existing rows (and their logs, tracking, codes) wherever the natural key matches.
@@ -29,16 +28,16 @@ begin
 
   -- incoming lessons with their natural key
   create temp table _in on commit drop as
-  select (l->>'day')::smallint day, (l->>'hour')::smallint hour, nullif(l->>'class','') class,
-         nullif(l->>'teacher','') teacher, nullif(l->>'co','') co, l->>'subject' subject,
-         nullif(l->>'replaces','') replaces, nullif(l->>'from_room','') from_room, l->>'status' status,
-         nullif(l->>'note','') note, coalesce((l->>'needs_check')::boolean, false) needs_check,
-         coalesce(l->'students', '[]'::jsonb) students,
-         concat_ws('|', l->>'day', l->>'hour', coalesce(l->>'class',''), coalesce(l->>'teacher',''), l->>'subject') k
+  select (l->>'day')::smallint as day, (l->>'hour')::smallint as hour, nullif(l->>'class','') as class,
+         nullif(l->>'teacher','') as teacher, nullif(l->>'co','') as co, l->>'subject' as subject,
+         nullif(l->>'replaces','') as replaces, nullif(l->>'from_room','') as from_room, l->>'status' as status,
+         nullif(l->>'note','') as note, coalesce((l->>'needs_check')::boolean, false) as needs_check,
+         coalesce(l->'students', '[]'::jsonb) as students,
+         concat_ws('|', l->>'day', l->>'hour', coalesce(l->>'class',''), coalesce(l->>'teacher',''), l->>'subject') as k
   from jsonb_array_elements(p->'lessons') l;
 
   create temp table _cur on commit drop as
-  select l.id, concat_ws('|', l.day, l.hour, coalesce(l.class,''), coalesce(s.name,''), l.subject) k
+  select l.id, concat_ws('|', l.day, l.hour, coalesce(l.class,''), coalesce(s.name,''), l.subject) as k
   from lessons l left join staff s on s.id = l.teacher_id;
 
   with del as (delete from lessons where id in (select id from _cur where k not in (select k from _in)) returning 1)
@@ -63,7 +62,7 @@ begin
 
   -- student links for every lesson in the file
   create temp table _ids on commit drop as
-  select l.id, concat_ws('|', l.day, l.hour, coalesce(l.class,''), coalesce(s.name,''), l.subject) k
+  select l.id, concat_ws('|', l.day, l.hour, coalesce(l.class,''), coalesce(s.name,''), l.subject) as k
   from lessons l left join staff s on s.id = l.teacher_id;
   delete from lesson_students where lesson_id in (select d.id from _ids d join _in i on i.k = d.k);
   insert into lesson_students (lesson_id, student_id)
@@ -75,7 +74,7 @@ begin
 
   -- class timetables: only what changed, for classes present in the file
   create temp table _tt on commit drop as
-  select distinct on (t->>'class', t->>'day', t->>'hour') t->>'class' class, (t->>'day')::smallint day, (t->>'hour')::smallint hour, t->>'subject' subject, nullif(t->>'teacher','') teacher
+  select distinct on (t->>'class', t->>'day', t->>'hour') t->>'class' as class, (t->>'day')::smallint as day, (t->>'hour')::smallint as hour, t->>'subject' as subject, nullif(t->>'teacher','') as teacher
   from jsonb_array_elements(p->'timetable') t;
   delete from timetable x where x.class in (select distinct class from _tt)
     and not exists (select 1 from _tt n where n.class = x.class and n.day = x.day and n.hour = x.hour);

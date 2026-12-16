@@ -36,7 +36,7 @@ export async function previewImport(_: unknown, f: FormData): Promise<ImportPrev
   try {
     await requireManager();
     const p = await readFile(f);
-    if (!p.lessons.length) throw new Error('לא נמצאו מפגשים בגיליון "כל השיעורים"');
+    if (!p.lessons.length) throw new Error('לא נמצאו מפגשים בקובץ');
     const w = await getWorld();
     const cur = new Map(w.lessons.map((l) => [lessonKey({ ...l, teacher: l.teacher }), l]));
     const inc = new Map(p.lessons.map((l) => [lessonKey(l), l]));
@@ -77,7 +77,7 @@ export async function applyImport(f: FormData): Promise<{ ok: true; result: Reco
     const { data, error } = await createAdmin().rpc('import_schedule', { p: payload, actor: me.id });
     if (error) {
       if (/function .*import_schedule|Could not find the function/i.test(error.message)) {
-        throw new Error('הייבוא עוד לא הופעל במסד הנתונים. צריך להריץ פעם אחת את supabase/import_schedule.sql.');
+        throw new Error('הייבוא עוד לא מוכן. נסו שוב בעוד כמה דקות.');
       }
       throw new Error(error.message);
     }

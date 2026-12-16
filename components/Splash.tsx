@@ -9,7 +9,7 @@ import { Gershayim } from './Logo';
  * a tiny script in <head> hides it before paint when it was already seen this session.
  *
  * In: the two halves of the mark swing in and lock together, the name rises letter by letter.
- * Out: the yellow screen opens like two doors — each door carries its half of the mark — revealing the app.
+ * Out: the yellow screen slides up like a blind and the app rises into place beneath it.
  */
 export default function Splash() {
   const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on');
@@ -30,34 +30,37 @@ export default function Splash() {
 
   useEffect(() => {
     if (phase === 'on') return;
-    document.documentElement.classList.remove('splash-lock');
+    const html = document.documentElement;
+    html.classList.remove('splash-lock');
     window.scrollTo(0, 0);
     if (phase === 'out') {
-      const t = setTimeout(() => setPhase('off'), 900);
-      return () => clearTimeout(t);
+      html.classList.add('app-reveal');
+      const t1 = setTimeout(() => setPhase('off'), 850);
+      const t2 = setTimeout(() => html.classList.remove('app-reveal'), 1300);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
     }
   }, [phase]);
 
   if (phase === 'off') return null;
   return (
-    <div role="presentation" onClick={() => setPhase('out')} className={`splash fixed inset-0 z-[100] cursor-pointer overflow-hidden ${phase === 'out' ? 'splash-out' : ''}`}>
-      {/* two doors */}
-      <div className="splash-door-a absolute inset-y-0 left-0 w-[calc(50%+1px)] bg-sun-200" />
-      <div className="splash-door-b absolute inset-y-0 right-0 w-[calc(50%+1px)] bg-sun-200" />
-
-      <div className="relative flex h-full flex-col items-center justify-center">
+    <div role="presentation" onClick={() => setPhase('out')} className={`splash fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-sun-200 ${phase === 'out' ? 'splash-out' : ''}`}>
+      <div className="splash-inner flex h-full flex-col items-center justify-center">
         <div className="splash-mark relative h-40 w-40 sm:h-52 sm:w-52">
           <img src="/brand/mark-ink.png" alt="" className="splash-half-a absolute inset-0 h-full w-full" />
           <img src="/brand/mark-teal.png" alt="" className="splash-half-b absolute inset-0 h-full w-full" />
         </div>
-        <div className="splash-words mt-7 text-center">
-          <div className="flex items-start justify-center font-display text-6xl text-ink-800 sm:text-7xl" aria-label='מל"א'>
-            <span className="splash-letter inline-block" style={{ animationDelay: '.7s' }}>מ</span>
-            <span className="splash-letter inline-block" style={{ animationDelay: '.77s' }}>ל</span>
-            <span className="splash-gersh inline-flex" style={{ animationDelay: '.98s' }}><Gershayim /></span>
-            <span className="splash-letter inline-block" style={{ animationDelay: '.84s' }}>א</span>
+        <div className="mt-7 text-center">
+          {/* each letter rises from behind an invisible baseline */}
+          <div className="flex items-start justify-center overflow-hidden pb-1 font-display text-6xl leading-[1.15] text-ink-800 sm:text-7xl" aria-label='מל"א'>
+            <span className="splash-letter inline-block" style={{ animationDelay: '.72s' }}>מ</span>
+            <span className="splash-letter inline-block" style={{ animationDelay: '.8s' }}>ל</span>
+            <span className="splash-gersh inline-flex" style={{ animationDelay: '1.02s' }}><Gershayim /></span>
+            <span className="splash-letter inline-block" style={{ animationDelay: '.88s' }}>א</span>
           </div>
-          <div className="splash-tag mt-3 text-xl font-medium text-ink-600 sm:text-2xl">מרחב למידה אחר</div>
+          <div className="splash-tag mt-2 text-xl font-medium text-ink-600 sm:text-2xl">מרחב למידה אחר</div>
         </div>
       </div>
     </div>

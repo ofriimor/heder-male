@@ -21,7 +21,7 @@ export default function ExcelImport() {
       <form ref={form} action={preview} className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-64 flex-1 cursor-pointer items-center gap-3 rounded-lg border border-dashed border-mist-400 bg-white px-4 py-3 hover:border-teal-500">
           <span className="btn-secondary pointer-events-none">בחירת קובץ</span>
-          <span className="truncate text-[15px] text-ink-500">{fileName ?? 'קובץ המערכות של החדר (‎.xlsx)'}</span>
+          <span className="truncate text-[15px] text-ink-500">{fileName ?? 'קובץ מערכות או גיבוי מלא (‎.xlsx)'}</span>
           <input
             name="file"
             type="file"

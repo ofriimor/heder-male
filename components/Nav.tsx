@@ -86,9 +86,14 @@ export default function Nav({ name, role }: { name: string; role: string }) {
           <div className="flex items-center gap-2.5">
             <Link
               href="/ask"
-              className={clsx('rounded-full px-3.5 py-1.5 text-[13px] font-bold transition', on('/ask') ? 'bg-sun-200 text-ink-900' : 'bg-white/10 text-sun-200 active:bg-white/20')}
+              aria-label="שאלו את החדר"
+              title="שאלו את החדר"
+              className={clsx(
+                'grid h-9 w-9 place-items-center rounded-full transition active:scale-95',
+                on('/ask') ? 'bg-sun-200 text-ink-900' : 'bg-teal-500 text-white',
+              )}
             >
-              שאלו את החדר
+              <ChatIcon />
             </Link>
             <UserMenu name={name} role={role} isAdmin={allow(ADMIN)} on={on} />
           </div>
@@ -170,5 +175,17 @@ function UserMenu({ name, role, isAdmin, on }: { name: string; role: string; isA
         </div>
       )}
     </div>
+  );
+}
+
+/** Speech bubble with three dots — the assistant. */
+function ChatIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 3.5c-4.97 0-9 3.36-9 7.5 0 2.2 1.14 4.17 2.95 5.55L5.2 20.2a.5.5 0 0 0 .7.56l3.95-1.85c.68.13 1.4.2 2.15.2 4.97 0 9-3.36 9-7.5S16.97 3.5 12 3.5Z" fill="currentColor" />
+      <circle cx="8.2" cy="11" r="1.25" fill="var(--dot, #00978d)" />
+      <circle cx="12" cy="11" r="1.25" fill="var(--dot, #00978d)" />
+      <circle cx="15.8" cy="11" r="1.25" fill="var(--dot, #00978d)" />
+    </svg>
   );
 }
