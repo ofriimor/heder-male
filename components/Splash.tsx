@@ -33,10 +33,12 @@ export default function Splash() {
         return Date.now();
       }
     };
-    const play = () => {
+    // `replay` remounts the layer so its CSS animations start over. The first play must not:
+    // the server-rendered splash is already animating, and remounting it would make it jump back.
+    const play = (replay = false) => {
       document.documentElement.classList.remove('no-splash');
       document.documentElement.classList.add('splash-lock');
-      setRun((r) => r + 1);
+      if (replay) setRun((r) => r + 1);
       setPhase('on');
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setPhase('out'), 2250);
@@ -56,7 +58,7 @@ export default function Splash() {
     const onVis = () => {
       if (document.visibilityState === 'hidden') stamp();
       else if (Date.now() - last() >= AWAY) {
-        play();
+        play(true);
         stamp();
       }
     };
