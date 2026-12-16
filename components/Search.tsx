@@ -44,6 +44,9 @@ export default function Search({ index, variant = 'light' }: { index: SearchInde
     const t = norm(q);
     if (!t) return [];
     const out: Hit[] = [];
+    // Questions go to the assistant
+    if (/^(מי|מה|מתי|איזה|איזו|אילו|כמה|למי|איפה|האם|באיזה|באיזו)\s|\?$/.test(q.trim()))
+      out.push({ href: `/ask?q=${encodeURIComponent(q.trim())}`, label: q.trim(), kind: 'שאלה', hint: 'לשאול את החדר' });
     // Time questions: "עכשיו", "יום שני שעה 3", "רביעי 5"
     if (/עכשיו|כרגע/.test(t)) out.push({ href: '/schedule?lens=hour', label: 'מה לומדים עכשיו', kind: 'שעה' });
     const day = DAY_WORDS.find(([re]) => re.test(t))?.[1];
@@ -85,7 +88,7 @@ export default function Search({ index, variant = 'light' }: { index: SearchInde
           else if (e.key === 'Enter' && hits[sel]) go(hits[sel]);
           else if (e.key === 'Escape') input.current?.blur();
         }}
-        placeholder="חיפוש מורה, תלמיד, כיתה או שעה"
+        placeholder="חיפוש או שאלה"
         aria-label="חיפוש"
         className={clsx(
           'h-10 w-full rounded-md px-3 text-[14px] outline-none transition',

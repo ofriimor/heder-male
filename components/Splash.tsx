@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Gershayim } from './Logo';
 /* eslint-disable @next/next/no-img-element */
 
 /**
@@ -9,7 +10,7 @@ import { useEffect, useState } from 'react';
  * 3. The name rises letter by letter, the tagline tracks in, then one useful line about right now.
  * 4. The yellow screen rolls up like a blind and becomes the yellow band at the top of the app.
  */
-const NAME = ['מ', 'ל', '"', 'א'];
+const NAME = ['מ', 'ל', '״', 'א'];
 
 export default function Splash({ greeting, status }: { greeting: string; status: string }) {
   const [phase, setPhase] = useState<'off' | 'on' | 'out'>('off');
@@ -58,10 +59,10 @@ export default function Splash({ greeting, status }: { greeting: string; status:
         </div>
 
         <div className="mt-7 text-center">
-          <div className="flex justify-center font-display text-5xl text-ink-800 sm:text-6xl" aria-label='מל"א'>
+          <div className="flex items-start justify-center font-display text-5xl text-ink-800 sm:text-6xl" aria-label='מל"א'>
             {NAME.map((ch, i) => (
-              <span key={i} className="splash-letter inline-block" style={{ animationDelay: `${0.72 + i * 0.07}s` }}>
-                {ch}
+              <span key={i} className="splash-letter inline-flex" style={{ animationDelay: `${0.72 + i * 0.07}s` }}>
+                {ch === '״' ? <Gershayim /> : ch}
               </span>
             ))}
           </div>

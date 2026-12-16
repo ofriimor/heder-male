@@ -157,12 +157,15 @@ export default async function Today() {
           </div>
 
           <div>
-            <h2 className="section-title mb-4">השבוע</h2>
+            <div className="mb-4 flex items-baseline justify-between">
+              <h2 className="section-title">השבוע</h2>
+              <Link href="/insights" className="link text-sm">לתמונת המצב</Link>
+            </div>
             <dl className="grid grid-cols-3 gap-2">
               {[
                 [weeklyMeetings, 'מפגשים'],
                 [w.students.filter((s) => s.status === 'active').length, 'תלמידים'],
-                [w.staff.length, 'מורים'],
+                [w.staff.filter((s) => s.kind !== 'management').length, 'מורים'],
               ].map(([n, l]) => (
                 <div key={String(l)} className="rounded-lg bg-white px-2 py-3 text-center ring-1 ring-mist-200">
                   <dt className="num text-[28px] text-teal-600">{n}</dt>

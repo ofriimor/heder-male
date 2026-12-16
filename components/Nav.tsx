@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Brand from './Logo';
 import Search, { type SearchIndex } from './Search';
 import { logout } from '@/app/login/actions';
 import { ROLE_LABEL } from '@/lib/constants';
 
-type Item = { href: string; label: string; short?: string; roles?: string[] };
+type Item = { href: string; label: string; short?: string; roles?: string[]; desktopOnly?: boolean };
 
 const ITEMS: Item[] = [
   { href: '/', label: 'היום' },
@@ -15,6 +16,7 @@ const ITEMS: Item[] = [
   { href: '/teachers', label: 'מורים' },
   { href: '/students', label: 'תלמידים' },
   { href: '/log', label: 'יומן שיעורים', short: 'יומן', roles: ['manager', 'staff'] },
+  { href: '/insights', label: 'תמונת מצב', desktopOnly: true },
 ];
 const ADMIN: Item = { href: '/admin', label: 'ניהול', roles: ['manager'] };
 
@@ -30,7 +32,17 @@ export default function Nav({ name, role, index }: { name: string; role: string;
       <aside data-noprint className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-ink-800 px-5 py-6 text-white lg:flex">
         <Link href="/" aria-label="דף הבית" className="mb-7"><Brand tone="light" /></Link>
         <Search index={index} variant="dark" />
-        <nav className="mt-7 space-y-0.5">
+        <Link
+          href="/ask"
+          className={clsx(
+            'ask-link mt-3 flex items-center justify-between rounded-md border px-3 py-2 text-[14px] transition',
+            on('/ask') ? 'border-sun-200 bg-sun-200 font-bold text-ink-900' : 'border-white/15 text-sun-200 hover:border-sun-200/60 hover:bg-white/5',
+          )}
+        >
+          <span>שאלו את החדר</span>
+          <span className={clsx('text-[12px]', on('/ask') ? 'text-ink-600' : 'text-mist-400')}>עוזר לצוות</span>
+        </Link>
+        <nav className="mt-6 space-y-0.5">
           {items.map((i) => (
             <Link
               key={i.href}
@@ -46,15 +58,22 @@ export default function Nav({ name, role, index }: { name: string; role: string;
             </Link>
           ))}
         </nav>
-        <div className="mt-auto space-y-3 border-t border-white/10 pt-4 text-sm">
-          {allow(ADMIN) && (
-            <Link href="/admin" className={clsx('block', on('/admin') ? 'font-bold text-sun-200' : 'text-mist-300 hover:text-white')}>ניהול</Link>
-          )}
-          <Link href="/account" className="block text-mist-300 hover:text-white">
-            <span className="font-semibold text-white">{name}</span>
-            <span className="block text-[12px] text-mist-400">{ROLE_LABEL[role]} · החשבון שלי</span>
+        <div className="mt-auto border-t border-white/10 pt-4">
+          <Link href="/account" className={clsx('flex items-center gap-3 rounded-lg p-2 transition', on('/account') ? 'bg-white/10' : 'hover:bg-white/5')}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist-200 text-[13px] font-bold text-ink-800">
+              {name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[14px] font-semibold text-white">{name}</span>
+              <span className="block text-[12px] text-mist-400">{ROLE_LABEL[role]} · החשבון שלי</span>
+            </span>
           </Link>
-          <form action={logout}><button className="text-mist-400 hover:text-white">יציאה</button></form>
+          <div className="mt-2 flex items-center gap-1 px-1 text-[13px]">
+            {allow(ADMIN) && (
+              <Link href="/admin" className={clsx('rounded-md px-2 py-1.5 transition', on('/admin') ? 'bg-white/10 font-bold text-sun-200' : 'text-mist-300 hover:bg-white/5 hover:text-white')}>ניהול</Link>
+            )}
+            <form action={logout} className="mr-auto"><button className="rounded-md px-2 py-1.5 text-mist-400 transition hover:bg-white/5 hover:text-white">יציאה</button></form>
+          </div>
         </div>
       </aside>
 
@@ -62,16 +81,21 @@ export default function Nav({ name, role, index }: { name: string; role: string;
       <header data-noprint className="sticky top-0 z-30 border-b border-ink-900 bg-ink-800 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <div className="mb-3 flex items-center justify-between">
           <Link href="/" aria-label="דף הבית"><Brand tone="light" sub={false} /></Link>
-          <div className="flex items-center gap-4 text-sm text-mist-300">
-            {allow(ADMIN) && <Link href="/admin" className={on('/admin') ? 'font-bold text-sun-200' : ''}>ניהול</Link>}
-            <Link href="/account" className={on('/account') ? 'font-bold text-sun-200' : ''}>חשבון</Link>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/ask"
+              className={clsx('rounded-full px-3.5 py-1.5 text-[13px] font-bold transition', on('/ask') ? 'bg-sun-200 text-ink-900' : 'bg-white/10 text-sun-200 active:bg-white/20')}
+            >
+              שאלו את החדר
+            </Link>
+            <UserMenu name={name} role={role} isAdmin={allow(ADMIN)} on={on} />
           </div>
         </div>
         <Search index={index} variant="dark" />
       </header>
 
       <nav data-noprint className="fixed inset-x-0 bottom-0 z-30 flex border-t border-mist-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {items.map((i) => (
+        {items.filter((i) => !i.desktopOnly).map((i) => (
           <Link
             key={i.href}
             href={i.href}
@@ -84,5 +108,53 @@ export default function Nav({ name, role, index }: { name: string; role: string;
         ))}
       </nav>
     </>
+  );
+}
+
+/** Mobile: one round initials button instead of loose text links. */
+function UserMenu({ name, role, isAdmin, on }: { name: string; role: string; isAdmin: boolean; on: (h: string) => boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
+  const item = (href: string, label: string) => (
+    <Link href={href} className={clsx('block rounded-md px-3 py-2.5 text-[15px]', on(href) ? 'bg-mist-100 font-bold text-ink-900' : 'text-ink-700 active:bg-mist-50')}>
+      {label}
+    </Link>
+  );
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label="תפריט חשבון"
+        className={clsx('grid h-9 w-9 place-items-center rounded-full text-[13px] font-bold transition', open ? 'bg-sun-200 text-ink-900' : 'bg-mist-200 text-ink-800')}
+      >
+        {initials}
+      </button>
+      {open && (
+        <div className="menu-pop absolute left-0 top-[calc(100%+10px)] z-50 w-56 rounded-xl border border-mist-200 bg-white p-1.5 text-right shadow-[0_16px_40px_rgba(11,36,54,0.22)]">
+          <div className="border-b border-mist-100 px-3 pb-2.5 pt-1.5">
+            <div className="font-bold text-ink-900">{name}</div>
+            <div className="text-[12px] text-ink-400">{ROLE_LABEL[role]}</div>
+          </div>
+          <div className="py-1">
+            {item('/insights', 'תמונת מצב')}
+            {isAdmin && item('/admin', 'ניהול')}
+            {item('/account', 'החשבון שלי')}
+          </div>
+          <form action={logout} className="border-t border-mist-100 pt-1">
+            <button className="block w-full rounded-md px-3 py-2.5 text-right text-[15px] text-[#b4372f] active:bg-mist-50">יציאה</button>
+          </form>
+        </div>
+      )}
+    </div>
   );
 }

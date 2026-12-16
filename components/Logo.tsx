@@ -20,6 +20,25 @@ export function Lockup({ width = 280, className }: { width?: number; className?:
   );
 }
 
+/** The name, set with drawn gershayim: the font's own ״ is heavy, so two slim slanted strokes in the accent colour. */
+export function Wordmark({ accent = 'teal', className }: { accent?: 'teal' | 'sun'; className?: string }) {
+  return (
+    <span className={clsx('wordmark', className)} aria-label='מל"א' role="img">
+      <span aria-hidden>מל</span>
+      <Gershayim accent={accent} />
+      <span aria-hidden>א</span>
+    </span>
+  );
+}
+export function Gershayim({ accent = 'teal', className }: { accent?: 'teal' | 'sun'; className?: string }) {
+  return (
+    <span aria-hidden className={clsx('gershayim', accent === 'sun' ? 'text-sun-200' : 'text-teal-500', className)}>
+      <i />
+      <i />
+    </span>
+  );
+}
+
 /** Compact brand for headers: mark + wordmark (bare two-tone mark on dark, warm tile on light). */
 export default function Brand({ tone = 'dark', sub = true }: { tone?: 'dark' | 'light'; sub?: boolean }) {
   return (
@@ -33,7 +52,7 @@ export default function Brand({ tone = 'dark', sub = true }: { tone?: 'dark' | '
         </span>
       )}
       <span className="leading-none">
-        <span className={clsx('block font-display text-[22px]', tone === 'dark' ? 'text-ink-800' : 'text-white')}>מל&quot;א</span>
+        <Wordmark accent={tone === 'dark' ? 'teal' : 'sun'} className={clsx('font-display text-[24px] leading-none', tone === 'dark' ? 'text-ink-800' : 'text-white')} />
         {sub && <span className={clsx('mt-1 block text-[11px] font-semibold', tone === 'dark' ? 'text-ink-400' : 'text-mist-400')}>מרחב למידה אחר</span>}
       </span>
     </span>
