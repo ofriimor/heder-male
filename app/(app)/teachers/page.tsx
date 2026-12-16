@@ -2,6 +2,7 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { Modal } from '@/components/ui';
 import StaffForm from '@/components/StaffForm';
+import Avatar from '@/components/Avatar';
 import { getWorld } from '@/lib/data';
 import { teacherProfile } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
@@ -42,11 +43,16 @@ export default async function TeachersPage() {
               href={`/teachers/${t.id}`}
               className={clsx('group flex flex-col rounded-xl border bg-white px-5 py-4 transition hover:border-ink-300 hover:shadow-[0_8px_24px_rgba(18,53,78,0.08)]', isMe ? 'border-ink-800' : 'border-mist-200')}
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-display text-xl group-hover:text-teal-600">{t.name}</span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-3">
+                  <Avatar name={t.name} size={42} />
+                  <span>
+                    <span className="block font-display text-xl leading-tight group-hover:text-teal-600">{t.name}</span>
+                    <span className="block text-[14px] text-ink-500">{p.subjects.join(' · ') || 'אין מפגשים משובצים'}</span>
+                  </span>
+                </span>
                 {isMe ? <span className="pill bg-sun-200 text-ink-900">שלי</span> : <span className="num text-xl text-teal-600">{p.slots}<span className="mr-1 font-sans text-[12px] text-ink-400">ש׳</span></span>}
               </div>
-              <div className="mt-0.5 text-[14px] text-ink-500">{p.subjects.join(' · ') || 'אין מפגשים משובצים'}</div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-mist-100 pt-3">
                 <span className="text-[13px] text-ink-500">{count(p.classes.length, 'כיתה אחת', 'כיתות')} · {count(p.studentIds.length, 'תלמיד אחד', 'תלמידים')}</span>
                 <span className="flex gap-0.5" aria-label="ימים בחדר">

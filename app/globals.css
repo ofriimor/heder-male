@@ -57,6 +57,18 @@
   .num { @apply font-display leading-none text-ink-800; }
 }
 
+/* Stagger direct children of an entering page */
+.stagger > * { animation: enter .4s cubic-bezier(.2,.7,.2,1) both; }
+.stagger > *:nth-child(2) { animation-delay: .05s; }
+.stagger > *:nth-child(3) { animation-delay: .1s; }
+.stagger > *:nth-child(4) { animation-delay: .15s; }
+.stagger > *:nth-child(n+5) { animation-delay: .2s; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
+
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   [data-noprint] { display: none !important; }

@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import PageHeader, { Empty } from '@/components/PageHeader';
 import ShareBar from '@/components/ShareBar';
 import StudentForm from '@/components/StudentForm';
+import Avatar from '@/components/Avatar';
 import { Modal } from '@/components/ui';
 import { getWorld } from '@/lib/data';
 import { studentTeachers } from '@/lib/insights';
@@ -79,7 +80,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 return (
                   <tr key={s.id} className={clsx('group', newClass ? 'border-t border-mist-300' : 'border-t border-mist-100')}>
                     <td className="td">
-                      <Link href={`/students/${s.id}`} className="font-semibold group-hover:text-teal-600">{s.name}</Link>
+                      <Link href={`/students/${s.id}`} className="flex items-center gap-3 font-semibold group-hover:text-teal-600"><Avatar name={s.name} size={30} />{s.name}</Link>
                     </td>
                     <td className="td num text-base text-ink-600">{newClass ? s.class : ''}</td>
                     <td className="td">

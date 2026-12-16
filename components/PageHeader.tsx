@@ -2,19 +2,24 @@ export default function PageHeader({
   title,
   eyebrow,
   subtitle,
+  lead,
   children,
 }: {
   title: string;
   eyebrow?: string;
   subtitle?: React.ReactNode;
+  lead?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
-        <h1>{title}</h1>
-        {subtitle && <div className="mt-1.5 text-[15px] text-ink-500">{subtitle}</div>}
+      <div className="flex items-center gap-4">
+        {lead}
+        <div>
+          {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
+          <h1>{title}</h1>
+          {subtitle && <div className="mt-1.5 text-[15px] text-ink-500">{subtitle}</div>}
+        </div>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2" data-noprint>{children}</div>}
     </header>

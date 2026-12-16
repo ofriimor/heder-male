@@ -4,6 +4,7 @@ import WeekView from '@/components/WeekView';
 import LessonBlock from '@/components/LessonBlock';
 import ShareBar from '@/components/ShareBar';
 import StaffForm from '@/components/StaffForm';
+import Avatar from '@/components/Avatar';
 import { Modal, ConfirmButton } from '@/components/ui';
 import { getWorld } from '@/lib/data';
 import { teacherProfile } from '@/lib/insights';
@@ -42,12 +43,15 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
     <>
       <Link href="/teachers" data-noprint className="mb-4 inline-block text-[15px] text-ink-400 hover:text-ink-800">→ כל המורים</Link>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-4">
+          <Avatar name={t.name} size={64} />
+          <div>
           <div className="eyebrow mb-1">{t.role_title ?? 'מורה בחדר מל"א'}</div>
           <h1>{t.name}</h1>
           <p className="mt-2 flex flex-wrap gap-1.5">
             {p.subjects.map((s) => <span key={s} className="pill-room">{s}</span>)}
           </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-noprint>
           <ShareBar text={share} />

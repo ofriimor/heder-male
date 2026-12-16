@@ -4,6 +4,7 @@ import PageHeader from '@/components/PageHeader';
 import ShareBar from '@/components/ShareBar';
 import StudentForm from '@/components/StudentForm';
 import StudentCode from '@/components/StudentCode';
+import Avatar from '@/components/Avatar';
 import { Modal, ActionForm, Field, Select, ConfirmButton } from '@/components/ui';
 import { getWorld, getTrack } from '@/lib/data';
 import { groupLessons } from '@/lib/group';
@@ -47,6 +48,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
     <>
       <Link href="/students" data-noprint className="mb-4 inline-block text-[15px] text-ink-400 hover:text-ink-800">→ כל התלמידים</Link>
       <PageHeader
+        lead={<Avatar name={s.name} size={60} />}
         eyebrow={`כיתה ${s.class}`}
         title={s.name}
         subtitle={[

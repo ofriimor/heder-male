@@ -7,6 +7,8 @@ import { issues } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
 import { DAYS, HOURS, SCHOOL_DAYS, hourTime, nowInSchool, todayISO, count } from '@/lib/constants';
 import AutoRefresh from '@/components/AutoRefresh';
+import DayRibbon from '@/components/DayRibbon';
+import { greetingFor } from '@/lib/greeting';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,43 +34,52 @@ export default async function Today() {
   const studentsNow = new Set(live.flatMap((g) => g.studentIds)).size;
   const { noAnswer, flagged, unassigned, clashes } = issues(w);
   const [, m, d] = today.split('-');
-  const first = me.name.split(' ')[0];
   const weeklyMeetings = new Set(w.lessons.filter((l) => l.status === 'active').map((l) => `${l.day}-${l.hour}-${l.teacher_id}`)).size;
 
   return (
     <>
       <AutoRefresh />
-      {/* Hero — the one dark, warm block on the page */}
-      <section className="relative mb-10 overflow-hidden rounded-2xl bg-ink-800 px-6 py-7 text-white sm:px-9 sm:py-9">
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-teal-500/25" />
-        <div className="relative flex flex-wrap items-end justify-between gap-8">
-          <div>
-            <div className="text-[15px] text-mist-300">{schoolDay ? `שלום ${first}` : 'אין לימודים היום'}</div>
-            <div className="mt-2 flex items-end gap-4">
-              <span className="num text-[64px] text-white sm:text-[80px]" dir="ltr">{d}.{m}</span>
-              <span className="pb-2 font-display text-2xl text-sun-200 sm:text-3xl">יום {DAYS[now.day] ?? ''}</span>
+      {/* Hero — date, the room right now, your next session, and the day as a live strip */}
+      <section className="relative mb-10 overflow-hidden rounded-2xl bg-ink-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-teal-500/20" />
+        <div className="relative px-6 pb-6 pt-7 sm:px-9 sm:pt-9">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div>
+              <div className="text-[15px] text-mist-300">{greetingFor(me.name)}</div>
+              <div className="mt-1 flex items-end gap-4">
+                <span className="num text-[60px] text-white sm:text-[76px]" dir="ltr">{d}.{m}</span>
+                <span className="pb-2 font-display text-2xl text-sun-200 sm:text-3xl">יום {DAYS[now.day] ?? ''}</span>
+              </div>
+            </div>
+            <div className="max-w-sm space-y-3 text-[15px]">
+              {schoolDay && now.hour != null ? (
+                <p className="text-lg leading-snug">
+                  {live.length ? (
+                    <>
+                      בחדר עכשיו <b className="text-sun-200">{count(live.length, 'קבוצה אחת', 'קבוצות')}</b>
+                      {studentsNow > 0 && <>, {count(studentsNow, 'תלמיד אחד', 'תלמידים')}</>}
+                    </>
+                  ) : (
+                    'החדר פנוי בשעה הזו'
+                  )}
+                </p>
+              ) : (
+                <p className="text-mist-300">{schoolDay ? (hours.length ? `היום ${count(hours.length, 'שעה אחת', 'שעות')} פעילות בחדר` : 'אין מפגשים בחדר היום') : 'מוצגת מערכת יום ראשון'}</p>
+              )}
+              {myNext && (
+                <div className="rounded-xl bg-white/10 px-4 py-3">
+                  <div className="text-[13px] font-semibold text-sun-200">המפגש הבא שלך · שעה {myNext.hour} · <span dir="ltr">{hourTime(myNext.hour).split('–')[0]}</span></div>
+                  <div className="mt-0.5">
+                    <b className="text-lg">{myNext.subject}</b>
+                    <span className="text-mist-300"> · {myNext.classes.join(' ')}{myNext.studentIds.length > 0 && ` · ${count(myNext.studentIds.length, 'תלמיד אחד', 'תלמידים')}`}</span>
+                  </div>
+                </div>
+              )}
+              {me.staffId && !myNext && schoolDay && <p className="text-mist-300">אין לך עוד מפגשים בחדר היום.</p>}
             </div>
           </div>
-          <div className="relative max-w-md space-y-3 text-[15px]">
-            {schoolDay && now.hour != null ? (
-              <p>
-                <span className="text-mist-300">עכשיו שעה {now.hour} · </span>
-                <b>{live.length ? `${count(live.length, 'קבוצה אחת', 'קבוצות')} בחדר, ${count(studentsNow, 'תלמיד אחד', 'תלמידים')}` : 'החדר פנוי'}</b>
-                <span className="text-mist-300"> · עד <span dir="ltr">{hourTime(now.hour).split('–')[1]}</span></span>
-              </p>
-            ) : (
-              <p className="text-mist-300">{schoolDay ? (hours.length ? `היום ${hours.length} שעות פעילות בחדר` : 'אין מפגשים בחדר היום') : 'מוצגת מערכת יום ראשון'}</p>
-            )}
-            {myNext && (
-              <div className="rounded-lg bg-white/10 px-4 py-3 backdrop-blur-sm">
-                <div className="text-[13px] font-semibold text-sun-200">המפגש הבא שלך · שעה {myNext.hour}</div>
-                <div className="mt-0.5">
-                  <b className="text-lg">{myNext.subject}</b>
-                  <span className="text-mist-300"> · {myNext.classes.join(' ')}{myNext.studentIds.length > 0 && ` · ${count(myNext.studentIds.length, 'תלמיד אחד', 'תלמידים')}`}</span>
-                </div>
-              </div>
-            )}
-            {me.staffId && !myNext && schoolDay && <p className="text-mist-300">אין לך עוד מפגשים בחדר היום.</p>}
+          <div className="mt-8 border-t border-white/10 pt-5">
+            <DayRibbon live={schoolDay} slots={hours.map((h) => ({ n: h.n, room: (byHour.get(h.n) ?? []).filter((g) => g.status === 'active').length, mine: (byHour.get(h.n) ?? []).some(isMine) }))} />
           </div>
         </div>
       </section>

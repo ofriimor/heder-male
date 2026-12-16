@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import Nav from '@/components/Nav';
+import Splash from '@/components/Splash';
+import { greetingFor, roomStatus } from '@/lib/greeting';
 import { requireStaffer } from '@/lib/auth';
 import { getWorld } from '@/lib/data';
 import { teacherProfile } from '@/lib/insights';
@@ -20,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="lg:flex">
+      <Splash greeting={greetingFor(me.name)} status={roomStatus(w, me.staffId)} />
       <Nav name={me.name} role={me.role} index={index} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-9">{children}</main>
     </div>
