@@ -1,31 +1,59 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Gershayim } from './Logo';
 /* eslint-disable @next/next/no-img-element */
 
 /**
- * Opening animation, once per browser session (tap to skip).
+ * Opening animation when the app is opened (again after 20 minutes away). Tap to skip.
  * Rendered by the server so it covers the page from the very first paint (no flash of the app underneath);
- * a tiny script in <head> hides it before paint when it was already seen this session.
+ * a tiny script in <head> hides it before paint  when it was seen in the last 20 minutes.
  *
  * In: the two halves of the mark swing in and lock together, the name rises letter by letter.
  * Out: the yellow screen slides up like a blind and the app rises into place beneath it.
  */
 export default function Splash() {
   const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on');
+  const [run, setRun] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = !!sessionStorage.getItem('mila_splash');
-      sessionStorage.setItem('mila_splash', '1');
-    } catch {
-      /* private mode */
-    }
-    if (seen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setPhase('off');
-    document.documentElement.classList.add('splash-lock');
-    const t = setTimeout(() => setPhase('out'), 2250);
-    return () => clearTimeout(t);
+    const AWAY = 20 * 60_000;
+    const stamp = () => {
+      try {
+        localStorage.setItem('mila_splash_at', String(Date.now()));
+      } catch {}
+    };
+    const last = () => {
+      try {
+        return Number(localStorage.getItem('mila_splash_at') ?? 0);
+      } catch {
+        return Date.now();
+      }
+    };
+    const play = () => {
+      document.documentElement.classList.remove('no-splash');
+      document.documentElement.classList.add('splash-lock');
+      setRun((r) => r + 1);
+      setPhase('on');
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setPhase('out'), 2250);
+    };
+    // Opened the app (or came back after 20 minutes away) → play; a plain reload doesn't.
+    if (Date.now() - last() < AWAY) setPhase('off');
+    else play();
+    stamp();
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') stamp();
+      else if (Date.now() - last() >= AWAY) {
+        play();
+        stamp();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearTimeout(timer.current);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   useEffect(() => {
@@ -46,7 +74,7 @@ export default function Splash() {
 
   if (phase === 'off') return null;
   return (
-    <div role="presentation" onClick={() => setPhase('out')} className={`splash fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-sun-200 ${phase === 'out' ? 'splash-out' : ''}`}>
+    <div key={run} role="presentation" onClick={() => setPhase('out')} className={`splash fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-sun-200 ${phase === 'out' ? 'splash-out' : ''}`}>
       <div className="splash-inner flex h-full flex-col items-center justify-center">
         <div className="splash-mark relative h-40 w-40 sm:h-52 sm:w-52">
           <img src="/brand/mark-ink.png" alt="" className="splash-half-a absolute inset-0 h-full w-full" />
