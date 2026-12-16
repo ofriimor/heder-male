@@ -57,6 +57,9 @@
   .num { @apply font-display leading-none text-ink-800; }
 }
 
+/* ---------- Login ---------- */
+.login-in { animation: enter .6s cubic-bezier(.16,1,.3,1) both; }
+
 /* ---------- Wordmark ---------- */
 .wordmark { display: inline-flex; align-items: flex-start; }
 .gershayim { display: inline-flex; gap: .07em; margin: .1em .06em 0 .05em; }

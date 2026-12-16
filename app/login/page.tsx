@@ -4,8 +4,7 @@ import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { staffLogin } from './actions';
-import { Lockup } from '@/components/Logo';
-import School from '@/components/School';
+import { Mark, Wordmark } from '@/components/Logo';
 
 export default function LoginPage() {
   const [tab, setTab] = useState<'staff' | 'student'>('staff');
@@ -26,28 +25,15 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      {/* Brand side */}
-      <section className="relative flex flex-col justify-between overflow-hidden bg-sun-200 px-8 py-8 sm:px-14 lg:py-14">
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-28 hidden h-80 w-80 rounded-full bg-teal-500 lg:block" />
-        <div aria-hidden className="pointer-events-none absolute bottom-24 left-40 hidden h-10 w-10 rounded-lg bg-ink-800 lg:block" />
-        <div className="relative">
-          <Lockup width={420} className="h-auto w-[260px] sm:w-[360px] lg:w-[420px]" />
-          <School className="mt-5 lg:hidden" />
+    <main className="flex min-h-screen flex-col items-center justify-center bg-sun-200 px-4 py-10">
+      <div className="login-in w-full max-w-sm">
+        <div className="mb-7 flex flex-col items-center text-center">
+          <Mark size={88} />
+          <Wordmark className="mt-4 font-display text-5xl text-ink-800" />
+          <div className="mt-1.5 font-display text-xl text-ink-700">מרחב למידה אחר</div>
         </div>
-        <div className="relative mt-10 hidden max-w-md lg:block">
-          <p className="font-display text-[30px] leading-snug text-ink-800">כִּי עוֹד אַאֲמִין גַּם בָּאָדָם</p>
-          <p className="mt-2 text-[15px] text-ink-600">שאול טשרניחובסקי · מתוך חזון בית הספר</p>
-          <School className="mt-8" />
-        </div>
-      </section>
 
-      {/* Form side */}
-      <section className="flex flex-col justify-center bg-white px-6 py-12 sm:px-14">
-        <div className="mx-auto w-full max-w-sm">
-          <h1 className="mb-2">כניסה</h1>
-          <p className="mb-8 text-[15px] text-ink-500">צוות נכנס עם מספר טלפון וסיסמה. תלמידים עם הקוד האישי.</p>
-
+        <div className="rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(18,53,78,0.14)] sm:p-7">
           <div className="seg mb-7 flex w-full">
             <button type="button" onClick={() => setTab('staff')} className={clsx('seg-item flex-1 py-2', tab === 'staff' && 'seg-item-on')}>צוות</button>
             <button type="button" onClick={() => setTab('student')} className={clsx('seg-item flex-1 py-2', tab === 'student' && 'seg-item-on')}>תלמיד/ה</button>
@@ -87,7 +73,9 @@ export default function LoginPage() {
             </form>
           )}
         </div>
-      </section>
+
+        <p className="mt-8 text-center font-display text-[17px] text-ink-700">כִּי עוֹד אַאֲמִין גַּם בָּאָדָם</p>
+      </div>
     </main>
   );
 }

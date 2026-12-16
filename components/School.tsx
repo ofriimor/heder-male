@@ -17,9 +17,6 @@ export default function School({ tone = 'dark', className }: { tone?: 'dark' | '
       />
       <div className="min-w-0 leading-tight">
         <div className={clsx('text-[14px] font-bold', light ? 'text-white' : 'text-ink-800')}>בית ספר {SCHOOL.name}</div>
-        <div className={clsx('mt-0.5 text-[12px]', light ? 'text-mist-400' : 'text-ink-500')}>
-          {SCHOOL.kind} · {SCHOOL.town}
-        </div>
         <div className={clsx('mt-0.5 text-[12px] font-semibold', light ? 'text-sun-200' : 'text-teal-600')}>שנת הלימודים {schoolYear()}</div>
       </div>
     </div>
