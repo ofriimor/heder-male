@@ -5,9 +5,15 @@ import { DAY_LETTER, DAYS, HOURS, SCHOOL_DAYS } from '@/lib/constants';
  * Brand palette (Combination #119 + pink), in a fixed order that keeps neighbours apart for colour-blind readers.
  * The light tones (pink, yellow) never carry meaning alone: every chart prints its numbers next to the colour.
  */
-export const BRAND = { ink: '#12354e', teal: '#00978d', pink: '#f9c1ce', steel: '#5d8ba3', sun: '#f2c94c', mist: '#a5c8d1' };
+export const BRAND = { ink: '#12354e', teal: '#00978d', pink: '#f9c1ce', steel: '#5d8ba3', sun: '#ffefae', mist: '#a5c8d1' };
 export const CAT = [BRAND.ink, BRAND.teal, BRAND.pink, BRAND.steel, BRAND.sun];
 export const OTHER = BRAND.mist;
+
+/** Pale fills (site yellow, pink) get a hairline so they hold their edge on white. */
+const isLight = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) > 200;
+};
 
 type Slice = { label: string; value: number; color?: string; href?: string };
 
@@ -34,7 +40,7 @@ export function Donut({ data, total, unit, center }: { data: Slice[]; total?: nu
     <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
       <svg viewBox="0 0 160 160" className="donut h-40 w-40 shrink-0" role="img" aria-label={`${center ?? sum} ${unit}`}>
         {arcs.map((s) => (
-          <path key={s.label} d={s.path} fill={s.color} stroke="#fff" strokeWidth={2} className="donut-slice">
+          <path key={s.label} d={s.path} fill={s.color} stroke={isLight(s.color) ? 'rgba(18,53,78,.22)' : '#fff'} strokeWidth={isLight(s.color) ? 1 : 2} className="donut-slice">
             <title>{`${s.label}: ${s.value} ${unit} (${Math.round((s.value / sum) * 100)}%)`}</title>
           </path>
         ))}
@@ -45,7 +51,7 @@ export function Donut({ data, total, unit, center }: { data: Slice[]; total?: nu
         {arcs.map((s) => {
           const body = (
             <>
-              <span className="h-3 w-3 shrink-0 rounded-[3px]" style={{ background: s.color }} />
+              <span className={`h-3 w-3 shrink-0 rounded-[3px] ${isLight(s.color) ? 'ring-1 ring-inset ring-ink-800/20' : ''}`} style={{ background: s.color }} />
               <span className="min-w-0 flex-1 truncate text-ink-700">{s.label}</span>
               <span className="num text-[15px]">{s.value}</span>
               <span className="w-10 text-left text-[12px] text-ink-400">{Math.round((s.value / sum) * 100)}%</span>

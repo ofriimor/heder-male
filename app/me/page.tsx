@@ -61,10 +61,7 @@ export default async function StudentHome() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
-      <Splash
-        greeting={greetingFor(student.name.split(' ').slice(-1)[0])}
-        status={current ? `עכשיו בחדר: ${current.subject}` : next ? `הבא בחדר: ${next.subject}, שעה ${next.hour}` : ''}
-      />
+      <Splash greeting={greetingFor(student.name.split(' ').slice(-1)[0])} />
       <header className="mb-10 flex items-center justify-between border-b border-mist-200 pb-4">
         <Brand />
         <form action={logout}><button className="text-sm text-ink-400 hover:text-ink-800">יציאה</button></form>

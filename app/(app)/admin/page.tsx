@@ -31,7 +31,6 @@ export default async function AdminPage() {
           <h1>ניהול</h1>
           <p className="mt-1.5 text-[15px] text-ink-500">{users.length} משתמשים · {admins} אדמינים</p>
         </div>
-        <a href="/api/export/backup" className="btn-secondary">הורדת גיבוי מלא</a>
       </header>
 
       <section className="mb-14">
