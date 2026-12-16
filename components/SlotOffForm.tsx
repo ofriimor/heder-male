@@ -15,9 +15,8 @@ export default function SlotOffForm({ scope, refName, label, hidden }: { scope: 
     });
 
   return (
-    <div data-noprint className="mt-12 border-t border-mist-200 pt-6">
-      <h2 className="mb-1">הסתרת שעה</h2>
-      <p className="mb-3 text-[14px] text-ink-500">מסתיר משבצת מהמערכת של {label} בלי למחוק שיעורים. אפשר להחזיר בכל רגע.</p>
+    <div data-noprint className="mt-4 rounded-xl border border-mist-200 bg-white p-5">
+            <p className="mb-3 text-[14px] text-ink-500">מסתיר משבצת מהמערכת של {label} בלי למחוק שיעורים. אפשר להחזיר בכל רגע.</p>
       <div className="flex flex-wrap items-end gap-2">
         <select value={day} onChange={(e) => setDay(+e.target.value)} className="input w-auto">
           {SCHOOL_DAYS.map((d) => <option key={d} value={d}>{DAYS[d]}</option>)}

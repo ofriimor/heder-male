@@ -124,7 +124,8 @@ export type AuditRow = { id: number; at: string; actor: string | null; tbl: stri
 export async function getAudit(limit = 40): Promise<AuditRow[]> {
   if (isDemo()) return [];
   const sb = await createClient();
-  const { data } = await sb.from('audit_log').select('id, at, actor, tbl, op, new_row, old_row').order('id', { ascending: false }).limit(limit);
+  // Rows without an actor come from build-time imports — not useful as history.
+  const { data } = await sb.from('audit_log').select('id, at, actor, tbl, op, new_row, old_row').not('actor', 'is', null).order('id', { ascending: false }).limit(limit);
   return (data ?? []) as AuditRow[];
 }
 

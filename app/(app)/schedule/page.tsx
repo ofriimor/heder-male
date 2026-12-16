@@ -1,4 +1,5 @@
 import ScheduleExplorer, { type Lens } from '@/components/ScheduleExplorer';
+import AutoRefresh from '@/components/AutoRefresh';
 import { getWorld, getExceptions } from '@/lib/data';
 import { requireStaffer } from '@/lib/auth';
 import { nowInSchool, todayISO } from '@/lib/constants';
@@ -17,6 +18,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const lens = (['room', 'hour', 'class', 'teacher', 'student'].includes(sp.lens ?? '') ? sp.lens : 'room') as Lens;
   const now = nowInSchool();
   return (
+    <>
+    <AutoRefresh seconds={120} />
     <ScheduleExplorer
       world={world}
       exceptions={exceptions}
@@ -25,5 +28,6 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       now={{ day: now.day, hour: now.hour, nextHour: now.nextHour }}
       init={{ lens, v: sp.v, d: Number(sp.d) || undefined, h: Number(sp.h) || undefined, check: !!sp.check, day: Number(sp.day) || undefined }}
     />
+    </>
   );
 }

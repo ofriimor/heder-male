@@ -130,7 +130,7 @@ export default function ScheduleExplorer({
         if (off('class', cls, d, h.n)) continue;
         const reg = w.timetable.find((t) => t.class === cls && t.day === d && t.hour === h.n);
         const rg = room.filter((g) => g.day === d && g.hour === h.n);
-        if (!reg && !rg.length && !isAdmin) continue;
+        if (!reg && !rg.length) continue;
         const regular = reg ? (
           <div className={clsx('px-2 py-1 text-[13px] leading-snug', rg.length ? 'text-ink-300' : 'text-ink-700')}>
             <span className={clsx(!rg.length && 'font-semibold')}>{reg.subject}</span>
@@ -141,7 +141,7 @@ export default function ScheduleExplorer({
           <>
             {rg.map((g) => block(g, { showClasses: false }))}
             {isAdmin ? (
-              <Modal title={`${cls} · יום ${DAYS[d]}, שעה ${h.n}`} trigger={<button className="block w-full text-right">{regular ?? <span className="block px-2 text-[12px] text-ink-200 hover:text-ink-500">הוספה</span>}</button>}>
+              <Modal title={`${cls} · יום ${DAYS[d]}, שעה ${h.n}`} trigger={<button className="block w-full rounded-md text-right hover:bg-mist-50" title="עריכת השעה בכיתה">{regular ?? <span className="block px-2 py-1 text-[12px] text-ink-300">עריכה</span>}</button>}>
                 <ActionForm action={saveTimetableCell}>
                   <input type="hidden" name="class" value={cls} />
                   <input type="hidden" name="day" value={d} />
@@ -307,7 +307,10 @@ export default function ScheduleExplorer({
       )}
 
       {isAdmin && slot && (
-        <SlotOffForm scope={slot.scope} refName={slot.ref} label={slot.label} hidden={w.slotOff.filter((o) => o.scope === slot!.scope && o.ref === slot!.ref).map((o) => ({ day: o.day, hour: o.hour }))} />
+        <details className="mt-12" data-noprint>
+          <summary className="cursor-pointer text-[14px] text-ink-400 hover:text-ink-700">אפשרויות נוספות: הסתרת שעות מהמערכת של {slot.label}</summary>
+          <SlotOffForm scope={slot.scope} refName={slot.ref} label={slot.label} hidden={w.slotOff.filter((o) => o.scope === slot!.scope && o.ref === slot!.ref).map((o) => ({ day: o.day, hour: o.hour }))} />
+        </details>
       )}
     </>
   );

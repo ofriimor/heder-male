@@ -96,3 +96,6 @@ export function gradeOf(cls: string | null | undefined) {
 export function sortClasses(a: string, b: string) {
   return a.localeCompare(b, 'he', { numeric: true });
 }
+
+/** Hebrew count phrase: n=1 → singular form, otherwise "n plural". */
+export const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);

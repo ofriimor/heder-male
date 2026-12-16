@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { Modal } from '@/components/ui';
 import { CreateUserForm, UserRowView } from '@/components/AdminUsers';
 import UndoButton from '@/components/UndoButton';
+import ExcelImport from '@/components/ExcelImport';
 import { getAudit, getUsers, getWorld } from '@/lib/data';
 import { getStaffer } from '@/lib/auth';
 
@@ -46,6 +47,14 @@ export default async function AdminPage() {
         <p className="mt-3 text-[13px] text-ink-400">
           משתמש שמקושר למורה רואה את המפגשים שלו מסומנים, ואת התלמידים שלו ביומן. תלמידים נכנסים עם קוד אישי מכרטיס התלמיד.
         </p>
+      </section>
+
+      <section className="mb-14">
+        <h2 className="section-title mb-2">עדכון המערכת מאקסל</h2>
+        <p className="mb-4 max-w-2xl text-[15px] text-ink-500">
+          מעלים את קובץ המערכות של החדר, רואים בדיוק מה ישתנה, ורק אז מאשרים. תלמידים, תיעוד וקודי כניסה נשמרים.
+        </p>
+        <ExcelImport />
       </section>
 
       <section>

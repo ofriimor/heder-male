@@ -58,7 +58,10 @@
 }
 
 @media print {
+  @page { size: A4 landscape; margin: 10mm; }
   [data-noprint] { display: none !important; }
-  body { background: white; }
+  body { background: white; font-size: 12px; }
+  main { max-width: none !important; padding: 0 !important; }
   .panel { border-color: #ccc; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

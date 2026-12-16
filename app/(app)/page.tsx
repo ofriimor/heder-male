@@ -5,7 +5,8 @@ import { getWorld, getExceptions } from '@/lib/data';
 import { groupLessons, type LessonGroup } from '@/lib/group';
 import { issues } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
-import { DAYS, HOURS, SCHOOL_DAYS, hourTime, nowInSchool, todayISO } from '@/lib/constants';
+import { DAYS, HOURS, SCHOOL_DAYS, hourTime, nowInSchool, todayISO, count } from '@/lib/constants';
+import AutoRefresh from '@/components/AutoRefresh';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,7 @@ export default async function Today() {
 
   return (
     <>
+      <AutoRefresh />
       {/* Hero — the one dark, warm block on the page */}
       <section className="relative mb-10 overflow-hidden rounded-2xl bg-ink-800 px-6 py-7 text-white sm:px-9 sm:py-9">
         <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-teal-500/25" />
@@ -51,7 +53,7 @@ export default async function Today() {
             {schoolDay && now.hour != null ? (
               <p>
                 <span className="text-mist-300">עכשיו שעה {now.hour} · </span>
-                <b>{live.length ? `${live.length} קבוצות בחדר, ${studentsNow} תלמידים` : 'החדר פנוי'}</b>
+                <b>{live.length ? `${count(live.length, 'קבוצה אחת', 'קבוצות')} בחדר, ${count(studentsNow, 'תלמיד אחד', 'תלמידים')}` : 'החדר פנוי'}</b>
                 <span className="text-mist-300"> · עד <span dir="ltr">{hourTime(now.hour).split('–')[1]}</span></span>
               </p>
             ) : (
@@ -62,7 +64,7 @@ export default async function Today() {
                 <div className="text-[13px] font-semibold text-sun-200">המפגש הבא שלך · שעה {myNext.hour}</div>
                 <div className="mt-0.5">
                   <b className="text-lg">{myNext.subject}</b>
-                  <span className="text-mist-300"> · {myNext.classes.join(' ')} · {myNext.studentIds.length} תלמידים</span>
+                  <span className="text-mist-300"> · {myNext.classes.join(' ')}{myNext.studentIds.length > 0 && ` · ${count(myNext.studentIds.length, 'תלמיד אחד', 'תלמידים')}`}</span>
                 </div>
               </div>
             )}
@@ -130,13 +132,13 @@ export default async function Today() {
                 ))}
                 {unassigned.length > 0 && (
                   <li className="rounded-lg bg-sun-100 px-3.5 py-2.5">
-                    <b>{unassigned.length} תלמידים</b> בלי שיבוץ בחדר
+                    <b>{count(unassigned.length, 'תלמיד אחד', 'תלמידים')}</b> בלי שיבוץ בחדר
                     <div className="text-[13px] text-ink-500">{unassigned.slice(0, 3).map((s) => s.name).join(', ')}{unassigned.length > 3 && '…'}</div>
                   </li>
                 )}
                 {flagged.length > 0 && (
                   <li className="px-1 pt-1">
-                    <Link href="/schedule?check=1" className="link">{flagged.length} מפגשים מסומנים לבדיקה</Link>
+                    <Link href="/schedule?check=1" className="link">{count(flagged.length, 'מפגש אחד מסומן', 'מפגשים מסומנים')} לבדיקה</Link>
                   </li>
                 )}
               </ul>

@@ -5,7 +5,7 @@ import StaffForm from '@/components/StaffForm';
 import { getWorld } from '@/lib/data';
 import { teacherProfile } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
-import { DAY_LETTER } from '@/lib/constants';
+import { DAY_LETTER, count } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'מורים' };
@@ -40,29 +40,23 @@ export default async function TeachersPage() {
             <Link
               key={t.id}
               href={`/teachers/${t.id}`}
-              className={clsx('group rounded-xl border bg-white p-5 transition hover:-translate-y-px hover:shadow-[0_8px_24px_rgba(18,53,78,0.08)]', isMe ? 'border-ink-800' : 'border-mist-200')}
+              className={clsx('group flex flex-col rounded-xl border bg-white px-5 py-4 transition hover:border-ink-300 hover:shadow-[0_8px_24px_rgba(18,53,78,0.08)]', isMe ? 'border-ink-800' : 'border-mist-200')}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="font-display text-xl group-hover:text-teal-600">{t.name}</div>
-                  <div className="mt-0.5 text-[14px] text-ink-500">{p.subjects.join(' · ') || 'אין מפגשים משובצים'}</div>
-                </div>
-                {isMe && <span className="pill bg-sun-200 text-ink-900">שלי</span>}
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-display text-xl group-hover:text-teal-600">{t.name}</span>
+                {isMe ? <span className="pill bg-sun-200 text-ink-900">שלי</span> : <span className="num text-xl text-teal-600">{p.slots}<span className="mr-1 font-sans text-[12px] text-ink-400">ש׳</span></span>}
               </div>
-              <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-mist-100 pt-4 text-center">
-                <div><dt className="num text-2xl text-teal-600">{p.slots}</dt><dd className="text-[12px] text-ink-400">שעות</dd></div>
-                <div><dt className="num text-2xl">{p.classes.length}</dt><dd className="text-[12px] text-ink-400">כיתות</dd></div>
-                <div><dt className="num text-2xl">{p.studentIds.length}</dt><dd className="text-[12px] text-ink-400">תלמידים</dd></div>
-              </dl>
-              {p.days.length > 0 && (
-                <div className="mt-4 flex gap-1">
+              <div className="mt-0.5 text-[14px] text-ink-500">{p.subjects.join(' · ') || 'אין מפגשים משובצים'}</div>
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-mist-100 pt-3">
+                <span className="text-[13px] text-ink-500">{count(p.classes.length, 'כיתה אחת', 'כיתות')} · {count(p.studentIds.length, 'תלמיד אחד', 'תלמידים')}</span>
+                <span className="flex gap-0.5" aria-label="ימים בחדר">
                   {[1, 2, 3, 4, 5].map((d) => (
-                    <span key={d} className={clsx('flex-1 rounded py-1 text-center text-[11px] font-semibold', p.days.includes(d) ? 'bg-teal-50 text-teal-700' : 'bg-mist-50 text-ink-200')}>
-                      {DAY_LETTER[d]}&apos;
+                    <span key={d} className={clsx('grid h-6 w-6 place-items-center rounded text-[11px] font-bold', p.days.includes(d) ? 'bg-teal-500 text-white' : 'bg-mist-100 text-ink-300')}>
+                      {DAY_LETTER[d]}
                     </span>
                   ))}
-                </div>
-              )}
+                </span>
+              </div>
             </Link>
           );
         })}
