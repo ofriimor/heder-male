@@ -101,8 +101,8 @@ export default function Splash() {
           <div className="flex items-start justify-center overflow-hidden pb-1 font-display text-6xl leading-[1.15] text-ink-800 sm:text-7xl" aria-label='מל"א'>
             <span className="splash-letter inline-block" style={{ animationDelay: '.72s' }}>מ</span>
             <span className="splash-letter inline-block" style={{ animationDelay: '.8s' }}>ל</span>
-            <span className="splash-gersh inline-flex" style={{ animationDelay: '1.02s' }}><Gershayim /></span>
-            <span className="splash-letter inline-block" style={{ animationDelay: '.88s' }}>א</span>
+            <span className="splash-letter inline-flex" style={{ animationDelay: '.84s' }}><Gershayim /></span>
+            <span className="splash-letter inline-block" style={{ animationDelay: '.92s' }}>א</span>
           </div>
           <div className="splash-tag mt-2 text-xl font-medium text-ink-600 sm:text-2xl">מרחב למידה אחר</div>
         </div>

@@ -81,7 +81,7 @@ export default function Nav({ name, role, photo }: { name: string; role: string;
       {/* Mobile: brand bar + search, and a bottom tab bar */}
       <header data-noprint className="sticky top-0 z-30 border-b border-ink-900 bg-ink-800 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <div className="flex items-center justify-between">
-          <Link href="/" aria-label="דף הבית"><Brand tone="light" sub={false} /></Link>
+          <Link href="/" aria-label="דף הבית"><Brand tone="light" /></Link>
           <div className="flex items-center gap-2.5">
             <Link
               href="/ask"
