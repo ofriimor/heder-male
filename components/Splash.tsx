@@ -9,7 +9,7 @@ import { Gershayim } from './Logo';
  * a tiny script in <head> hides it before paint  when it was seen in the last 20 minutes.
  *
  * In: the two halves of the mark swing in and lock together, the name rises letter by letter.
- * Out: the yellow screen slides up like a blind and the app rises into place beneath it.
+ * Out: the mark softens out of focus, then the app slides in from the side, pushing the yellow screen away.
  */
 export default function Splash() {
   const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on');
@@ -63,8 +63,8 @@ export default function Splash() {
     window.scrollTo(0, 0);
     if (phase === 'out') {
       html.classList.add('app-reveal');
-      const t1 = setTimeout(() => setPhase('off'), 850);
-      const t2 = setTimeout(() => html.classList.remove('app-reveal'), 1300);
+      const t1 = setTimeout(() => setPhase('off'), 1000);
+      const t2 = setTimeout(() => html.classList.remove('app-reveal'), 1400);
       return () => {
         clearTimeout(t1);
         clearTimeout(t2);
@@ -75,7 +75,10 @@ export default function Splash() {
   if (phase === 'off') return null;
   return (
     <div key={run} role="presentation" onClick={() => setPhase('out')} className={`splash fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-sun-200 ${phase === 'out' ? 'splash-out' : ''}`}>
-      <div className="splash-inner flex h-full flex-col items-center justify-center">
+      {/* two brand shapes sweep in from the corners */}
+      <span aria-hidden className="splash-shape-a absolute rounded-full bg-teal-500" />
+      <span aria-hidden className="splash-shape-b absolute rounded-full bg-[#f9c1ce]" />
+      <div className="splash-inner relative flex h-full flex-col items-center justify-center">
         <div className="splash-mark relative h-40 w-40 sm:h-52 sm:w-52">
           <img src="/brand/mark-ink.png" alt="" className="splash-half-a absolute inset-0 h-full w-full" />
           <img src="/brand/mark-teal.png" alt="" className="splash-half-b absolute inset-0 h-full w-full" />

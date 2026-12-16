@@ -6,6 +6,7 @@ import { groupLessons, type LessonGroup } from '@/lib/group';
 import { issues } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
 import { DAYS, HOURS, SCHOOL_DAYS, hourTime, nowInSchool, todayISO, count } from '@/lib/constants';
+import FaceIdPrompt from '@/components/FaceIdPrompt';
 import AutoRefresh from '@/components/AutoRefresh';
 import DayRibbon from '@/components/DayRibbon';
 import { greetingFor } from '@/lib/greeting';
@@ -39,6 +40,7 @@ export default async function Today() {
   return (
     <>
       <AutoRefresh />
+      <FaceIdPrompt />
       {/* Hero — date, the room right now, your next session, and the day as a live strip */}
       <section className="relative mb-10 overflow-hidden rounded-2xl bg-ink-800 text-white">
         <div aria-hidden className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-teal-500/20" />

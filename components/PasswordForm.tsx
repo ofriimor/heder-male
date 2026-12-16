@@ -11,8 +11,8 @@ export default function PasswordForm() {
   }, [state, router]);
   return (
     <form action={action} className="space-y-4">
-      <div><label className="label">סיסמה חדשה (10 תווים לפחות)</label><input name="password" type="password" dir="ltr" autoComplete="new-password" minLength={10} required className="input" /></div>
-      <div><label className="label">שוב, לאימות</label><input name="confirm" type="password" dir="ltr" autoComplete="new-password" minLength={10} required className="input" /></div>
+      <div><label className="label">סיסמה חדשה (8 תווים לפחות)</label><input name="password" type="password" dir="ltr" autoComplete="new-password" minLength={8} required className="input" /></div>
+      <div><label className="label">שוב, לאימות</label><input name="confirm" type="password" dir="ltr" autoComplete="new-password" minLength={8} required className="input" /></div>
       {state?.error && <p className="text-[14px] text-[#b4372f]">{state.error}</p>}
       <button disabled={pending} className="btn-primary h-11 w-full">{pending ? 'שומר…' : 'שמירת הסיסמה'}</button>
     </form>

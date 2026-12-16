@@ -451,3 +451,30 @@ create table if not exists invites (
 );
 alter table invites enable row level security;
 revoke all on invites from anon, authenticated;
+
+-- =====================================================================
+-- v6: Face ID / Touch ID sign-in (WebAuthn passkeys). Server-only tables.
+-- =====================================================================
+create table if not exists passkeys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  credential_id text not null unique,
+  public_key text not null,          -- base64url COSE key
+  counter bigint not null default 0,
+  transports text[],
+  device text,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
+create index if not exists passkeys_user_idx on passkeys(user_id);
+alter table passkeys enable row level security;
+revoke all on passkeys from anon, authenticated;
+
+create table if not exists webauthn_challenges (
+  id uuid primary key default gen_random_uuid(),
+  challenge text not null,
+  user_id uuid references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table webauthn_challenges enable row level security;
+revoke all on webauthn_challenges from anon, authenticated;

@@ -324,7 +324,7 @@ export async function changeOwnPassword(_: Result, f: FormData): Promise<Result>
     await requireStaffer();
     const p1 = String(f.get('password') ?? '');
     const p2 = String(f.get('confirm') ?? '');
-    if (p1.length < 10) throw new Error('לפחות 10 תווים');
+    if (p1.length < 8) throw new Error('לפחות 8 תווים');
     if (p1 !== p2) throw new Error('הסיסמאות לא זהות');
     const sb = await createClient();
     const { error } = await sb.auth.updateUser({ password: p1 });

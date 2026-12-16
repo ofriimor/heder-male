@@ -146,13 +146,20 @@ html.splash-lock { overflow: hidden; }
 .splash-tag { animation: tag .7s cubic-bezier(.16,1,.3,1) 1.15s both; }
 @keyframes tag { from { opacity: 0; transform: translateY(8px); letter-spacing: .12em; } to { opacity: 1; transform: none; letter-spacing: 0; } }
 
-/* Exit: the yellow blind slides up (content a little slower, for depth) and the app rises beneath it */
-.splash-out { pointer-events: none; animation: blind .8s cubic-bezier(.76,0,.24,1) forwards; }
-.splash-out .splash-inner { animation: inner-up .8s cubic-bezier(.76,0,.24,1) forwards; }
-@keyframes blind { to { transform: translateY(-100%); } }
-@keyframes inner-up { to { transform: translateY(35%); opacity: .2; } }
-html.app-reveal main { animation: app-rise .9s cubic-bezier(.16,1,.3,1) .12s backwards; }
-@keyframes app-rise { from { transform: translateY(70px); opacity: 0; } }
+/* Corner shapes: teal from the top corner, pink from the bottom corner */
+.splash-shape-a { width: 96vmin; height: 96vmin; top: -48vmin; left: -48vmin; animation: shape .9s cubic-bezier(.2,1.1,.3,1) .05s both; }
+.splash-shape-b { width: 120vmin; height: 120vmin; bottom: -60vmin; right: -60vmin; animation: shape 1s cubic-bezier(.2,1.1,.3,1) .2s both; }
+@keyframes shape { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* Exit: the centre softens out of focus, then the app slides in and pushes the yellow screen away */
+.splash-out { pointer-events: none; animation: push-out .7s cubic-bezier(.7,0,.2,1) .28s forwards; }
+.splash-out .splash-inner { animation: soften .35s ease forwards; }
+.splash-out .splash-shape-a, .splash-out .splash-shape-b { animation: grow-more .9s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes soften { to { filter: blur(10px); opacity: .55; transform: scale(.96); } }
+@keyframes grow-more { from { transform: scale(1); } to { transform: scale(1.12); } }
+@keyframes push-out { to { transform: translateX(100%); } }
+html.app-reveal main { animation: push-in .7s cubic-bezier(.7,0,.2,1) .28s backwards; }
+@keyframes push-in { from { transform: translateX(-35%); opacity: .3; } }
 @keyframes fade { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {

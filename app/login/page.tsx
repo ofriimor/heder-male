@@ -1,5 +1,8 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { startAuthentication } from '@simplewebauthn/browser';
+import { passkeyLoginOptions, passkeyLoginVerify } from '@/lib/passkeys';
+import { PASSKEY_FLAG, bioAvailable, bioName } from '@/lib/bio';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import Link from 'next/link';
@@ -13,6 +16,43 @@ export default function LoginPage() {
   const [sErr, setSErr] = useState<string | null>(null);
   const [sBusy, setSBusy] = useState(false);
   const router = useRouter();
+  const [bio, setBio] = useState<string | null>(null);
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioErr, setBioErr] = useState<string | null>(null);
+
+  async function bioLogin(auto = false) {
+    setBioBusy(true);
+    setBioErr(null);
+    try {
+      const optionsJSON = await passkeyLoginOptions();
+      const res = await startAuthentication({ optionsJSON });
+      const r = await passkeyLoginVerify(res);
+      if (r.ok) {
+        try {
+          localStorage.setItem(PASSKEY_FLAG, '1');
+        } catch {}
+        router.replace('/');
+        return;
+      }
+      setBioErr(r.error ?? 'הזיהוי לא הצליח');
+    } catch (e) {
+      const n = (e as { name?: string })?.name;
+      if (!auto && n !== 'NotAllowedError' && n !== 'AbortError') setBioErr('הזיהוי לא הצליח');
+    }
+    setBioBusy(false);
+  }
+
+  useEffect(() => {
+    bioAvailable().then((ok) => {
+      if (!ok) return;
+      setBio(bioName());
+      // On a device that already uses Face ID here, ask right away (the system may require a tap first).
+      try {
+        if (localStorage.getItem(PASSKEY_FLAG)) void bioLogin(true);
+      } catch {}
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function studentLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -41,9 +81,22 @@ export default function LoginPage() {
 
           {tab === 'staff' ? (
             <form action={action} className="space-y-4">
+              {bio && (
+                <>
+                  <button type="button" onClick={() => bioLogin()} disabled={bioBusy} className="btn-accent h-12 w-full text-[16px]">
+                    {bioBusy ? 'מזהים…' : `כניסה עם ${bio}`}
+                  </button>
+                  {bioErr && <p className="text-[14px] text-[#b4372f]">{bioErr}</p>}
+                  <div className="flex items-center gap-3 py-1 text-[13px] text-ink-400">
+                    <span className="h-px flex-1 bg-mist-200" />
+                    או עם טלפון וסיסמה
+                    <span className="h-px flex-1 bg-mist-200" />
+                  </div>
+                </>
+              )}
               <div>
                 <label className="label" htmlFor="email">מספר טלפון</label>
-                <input id="email" name="email" type="text" inputMode="email" dir="ltr" autoComplete="username" placeholder="050-0000000" required className="input h-11" />
+                <input id="email" name="email" type="text" inputMode="email" dir="ltr" autoComplete="username webauthn" placeholder="050-0000000" required className="input h-11" />
               </div>
               <div>
                 <label className="label" htmlFor="password">סיסמה</label>
