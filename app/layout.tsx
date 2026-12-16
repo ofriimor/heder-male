@@ -7,6 +7,7 @@ import '@fontsource/assistant/hebrew-700.css';
 import '@fontsource/assistant/latin-400.css';
 import '@fontsource/assistant/latin-600.css';
 import '@fontsource/assistant/latin-700.css';
+import '@fontsource/wix-madefor-text/latin-400.css';
 import './globals.css';
 
 export const metadata: Metadata = {

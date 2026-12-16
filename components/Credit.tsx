@@ -12,12 +12,12 @@ export function Signature({ className }: { className?: string }) {
 /** A small maker's mark at the end of every page. */
 export default function Credit({ className }: { className?: string }) {
   return (
-    <p dir="ltr" className={clsx('credit flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.18em] text-ink-400', className)}>
+    <p dir="ltr" className={clsx('credit flex items-center justify-center gap-2 font-madefor text-[12px] tracking-[0.1em] text-ink-400', className)}>
       <span>© {new Date().getFullYear()}</span>
       <span aria-hidden className="h-3 w-px bg-ink-800/15" />
-      <span>Designed &amp; built by</span>
+      <span>Crafted by</span>
       <Signature className="credit-sig h-7 w-auto text-ink-700 transition-colors duration-300" />
-      <span className="font-semibold normal-case tracking-[0.04em] text-ink-600">Ofri Mor</span>
+      <span className="text-ink-700">Ofri Mor</span>
     </p>
   );
 }

@@ -52,7 +52,7 @@ export default function Brand({ tone = 'dark', sub = true }: { tone?: 'dark' | '
         </span>
       )}
       <span className="leading-none">
-        <Wordmark accent={tone === 'dark' ? 'teal' : 'sun'} className={clsx('font-display text-[24px] leading-none', tone === 'dark' ? 'text-ink-800' : 'text-white')} />
+        <Wordmark accent="teal" className={clsx('font-display text-[24px] leading-none', tone === 'dark' ? 'text-ink-800' : 'text-white')} />
         {sub && <span className={clsx('mt-1 block text-[11px] font-semibold', tone === 'dark' ? 'text-ink-400' : 'text-mist-400')}>מרחב למידה אחר</span>}
       </span>
     </span>

@@ -16,17 +16,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const linked = w.staff.find((s) => s.id === me.staffId);
   return (
     <div className="max-w-xl">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+      <div className="flex items-center gap-5">
+        {linked ? (
+          <PhotoUpload staffId={linked.id} name={linked.name} src={photoOf(linked)} size={72} />
+        ) : (
+          <PhotoUpload name={me.name} src={me.photo} size={72} />
+        )}
         <div>
           <div className="eyebrow mb-1">החשבון שלי</div>
           <h1>{me.name}</h1>
-        </div>
-        <div className="sm:mr-auto">
-          {linked ? (
-            <PhotoUpload staffId={linked.id} name={linked.name} src={photoOf(linked)} size={64} />
-          ) : (
-            <PhotoUpload name={me.name} src={me.photo} size={64} />
-          )}
         </div>
       </div>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-[15px]">

@@ -59,26 +59,26 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
             const lesson = g.lessons[0];
             const log = logOf(lesson.id);
             return (
-              <li key={g.key} className={clsx('grid items-center gap-x-6 gap-y-2 px-4 py-4 sm:grid-cols-[72px_1fr_auto] sm:px-5', !log && 'bg-white', log?.happened && 'bg-teal-50/60', log && !log.happened && 'bg-sun-100/70')}>
-                <div>
-                  <div className="num text-2xl">{g.hour}</div>
-                  <div className="text-[11px] text-ink-400" dir="ltr">{hourTime(g.hour)}</div>
+              <li key={g.key} className={clsx('grid grid-cols-[2.25rem_1fr_auto] items-center gap-x-3 px-3.5 py-2.5 sm:gap-x-4 sm:px-5', log?.happened && 'bg-teal-50/60', log && !log.happened && 'bg-sun-100/70')}>
+                <div className="text-center leading-none">
+                  <div className="num text-[20px]">{g.hour}</div>
+                  <div className="mt-1 text-[10px] text-ink-400" dir="ltr">{hourTime(g.hour).split('–')[0]}</div>
                 </div>
-                <div className={clsx(g.lessons.every((l) => cancelled.has(l.id)) && 'opacity-50 line-through')}>
-                  <div className="font-bold">{g.subject} <span className="font-normal text-ink-500">· {g.classes.join(' ')}</span></div>
-                  <div className="text-[14px] text-ink-500">{[g.teacher, g.coTeacher].filter(Boolean).join(' ו')}</div>
+                <div className={clsx('min-w-0', g.lessons.every((l) => cancelled.has(l.id)) && 'opacity-50 line-through')}>
+                  <div className="truncate text-[15px]">
+                    <b>{g.subject}</b>
+                    <span className="text-ink-500"> · {g.classes.join(' ')}{g.teacher ? ` · ${[g.teacher, g.coTeacher].filter(Boolean).join(' ו')}` : ''}</span>
+                  </div>
                   {log && (
-                    <div className={clsx('mt-1.5 text-[14px]', log.happened ? 'text-teal-700' : 'text-sun-700')}>
-                      {log.happened ? 'התקיים' : `לא התקיים — ${log.reason}`}
-                      {log.summary && <span className="text-ink-500"> · {log.summary.slice(0, 90)}{log.summary.length > 90 ? '…' : ''}</span>}
+                    <div className={clsx('truncate text-[13px]', log.happened ? 'text-teal-700' : 'text-sun-700')}>
+                      {log.happened ? 'התקיים' : `לא התקיים · ${log.reason}`}
+                      {log.summary && <span className="text-ink-500"> · {log.summary}</span>}
                     </div>
                   )}
                 </div>
-                <div>
-                  <Modal title={`${g.subject} · שעה ${g.hour}`} trigger={<button className={log ? 'btn-secondary' : 'btn-accent'}>{log ? 'עדכון' : 'דיווח'}</button>}>
-                    <LogForm lessonIds={g.lessons.map((l) => l.id)} date={date} current={log} />
-                  </Modal>
-                </div>
+                <Modal title={`${g.subject} · שעה ${g.hour}`} trigger={<button className={clsx('h-8 rounded-lg px-3 text-[13px] font-bold', log ? 'border border-mist-300 bg-white text-ink-700' : 'bg-teal-500 text-white')}>{log ? 'עדכון' : 'דיווח'}</button>}>
+                  <LogForm lessonIds={g.lessons.map((l) => l.id)} date={date} current={log} />
+                </Modal>
               </li>
             );
           })}

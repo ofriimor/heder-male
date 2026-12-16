@@ -54,6 +54,7 @@ export default {
       fontFamily: {
         sans: ['Assistant', 'system-ui', 'sans-serif'],
         display: ['"Secular One"', 'Assistant', 'sans-serif'],
+        madefor: ['"Wix Madefor Text"', 'Assistant', 'sans-serif'],
       },
       borderRadius: { DEFAULT: '6px', lg: '10px', xl: '14px' },
       letterSpacing: { label: '0.04em' },

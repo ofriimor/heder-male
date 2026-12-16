@@ -24,38 +24,31 @@ export default function PhotoUpload({ staffId, name, src, size = 72 }: { staffId
   const router = useRouter();
 
   return (
-    <div className="flex items-center gap-4">
-      <button type="button" onClick={() => input.current?.click()} className="group relative rounded-full" aria-label="החלפת תמונה">
-        <Avatar name={name} src={preview} size={size} />
-        <span className="absolute inset-0 grid place-items-center rounded-full bg-ink-900/45 text-[12px] font-bold text-white opacity-0 transition group-hover:opacity-100">
-          החלפה
+    <div className="flex flex-col items-center gap-1">
+      <button type="button" disabled={pending} onClick={() => input.current?.click()} className="group relative rounded-full" aria-label={preview ? 'החלפת תמונה' : 'הוספת תמונה'} title={preview ? 'החלפת תמונה' : 'הוספת תמונה'}>
+        <Avatar name={name} src={preview} size={size} className={pending ? 'opacity-50' : ''} />
+        <span aria-hidden className="absolute -bottom-0.5 -left-0.5 grid h-6 w-6 place-items-center rounded-full bg-teal-500 text-[16px] font-bold leading-none text-white ring-2 ring-white transition group-hover:scale-110">
+          +
         </span>
       </button>
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={pending} onClick={() => input.current?.click()} className="btn-secondary">
-            {pending ? 'מעלה…' : preview ? 'החלפת תמונה' : 'העלאת תמונה'}
-          </button>
-          {preview && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const r = staffId ? await removeStaffPhoto(staffId) : await removeMyPhoto();
-                  if (r?.error) return setErr(r.error);
-                  setPreview(undefined);
-                  router.refresh();
-                })
-              }
-              className="btn-quiet"
-            >
-              הסרה
-            </button>
-          )}
-        </div>
-        {err ? <p className="text-[13px] text-[#b4372f]">{err}</p> : <p className="text-[13px] text-ink-400">בלי תמונה מוצגים ראשי התיבות.</p>}
-      </div>
+      {preview && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const r = staffId ? await removeStaffPhoto(staffId) : await removeMyPhoto();
+              if (r?.error) return setErr(r.error);
+              setPreview(undefined);
+              router.refresh();
+            })
+          }
+          className="text-[12px] text-ink-400 hover:text-[#b4372f]"
+        >
+          הסרה
+        </button>
+      )}
+      {err && <p className="text-[12px] text-[#b4372f]">{err}</p>}
       <input
         ref={input}
         type="file"
