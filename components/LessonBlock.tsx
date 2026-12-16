@@ -48,7 +48,7 @@ export default function LessonBlock({
       >
         <div className="flex items-baseline justify-between gap-2">
           <span className={clsx('font-bold leading-snug text-ink-800', dense ? 'text-[13px]' : 'text-[14px]')}>{g.subject}</span>
-          {g.needsCheck && <span className="h-2 w-2 shrink-0 rounded-full bg-sun-400 ring-2 ring-white" title="מסומן לבדיקה" />}
+          {g.needsCheck && <span className="shrink-0 rounded-full bg-sun-200 px-1.5 text-[10px] font-bold leading-4 text-ink-800 ring-1 ring-sun-400/60">לבדיקה</span>}
         </div>
         <div className={clsx('leading-snug text-ink-500', dense ? 'text-[12px]' : 'text-[13px]')}>
           {showTeacher && who}

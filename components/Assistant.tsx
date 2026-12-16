@@ -25,7 +25,10 @@ export default function Assistant({ first, suggestions }: { first: { q: string; 
     setQ('');
     setTurns((t) => [...t, { q: question, a: null }]);
     start(async () => {
-      const a = await askRoom(question).catch(() => ({ text: 'משהו השתבש. נסו שוב.' }) as Answer);
+      // This conversation only (gone on refresh): the previous question and everything asked so far
+      const last = turns.at(-1);
+      const ctx = { prev: last ? (last.a?.understood ?? last.q) : undefined, asked: turns.map((x) => x.a?.understood ?? x.q) };
+      const a = await askRoom(question, ctx).catch(() => ({ text: 'משהו השתבש. נסו שוב.' }) as Answer);
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, a } : x)));
     });
   };
@@ -34,7 +37,7 @@ export default function Assistant({ first, suggestions }: { first: { q: string; 
     <div className="mx-auto max-w-3xl">
       {turns.length === 0 && (
         <div className="panel px-5 py-5">
-          <div className="mb-3 text-[14px] font-semibold text-ink-500">אפשר להתחיל מאחת מאלה</div>
+          <div className="mb-3 text-[14px] font-semibold text-ink-500">אפשר להתחיל מאחת מאלה, ולהמשיך בשאלות קצרות כמו "ובשכבה ט?"</div>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((s) => (
               <button key={s} onClick={() => ask(s)} className="chip-q">{s}</button>
@@ -95,6 +98,7 @@ function AnswerCard({ a, onAsk }: { a: Answer; onAsk: (q: string) => void }) {
   return (
     <div className="answer panel overflow-hidden">
       <div className="border-r-[3px] border-teal-500 px-5 py-4">
+        {a.understood && <p className="mb-1 text-[12px] text-ink-400">{a.understood}</p>}
         <p className="text-[16px] leading-relaxed text-ink-800">{a.text}</p>
 
         {a.rows && a.rows.length > 0 && (

@@ -73,7 +73,6 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                     <input type="hidden" name="id" value={id} />
                     <Field label="מטרה אישית"><textarea name="personal_goal" defaultValue={s.personal_goal ?? ''} rows={3} className="input" /></Field>
                     <Field label="הערה לצוות"><textarea name="note" defaultValue={s.note ?? ''} rows={3} className="input" /></Field>
-                    <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" name="questionnaire_done" defaultChecked={s.questionnaire_done} className="accent-teal-500" /> מילא/ה שאלון</label>
                   </ActionForm>
                 </Modal>
               )}
@@ -84,7 +83,6 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               <p className="text-ink-400">עוד לא הוגדרה מטרה.</p>
             )}
             {s.note && <p className="mt-4 text-[15px] leading-relaxed text-ink-600">{s.note}</p>}
-            {!s.questionnaire_done && s.status === 'active' && <p className="mt-4"><span className="pill-attn">השאלון טרם מולא</span></p>}
           </section>
 
           <section>

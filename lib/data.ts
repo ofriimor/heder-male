@@ -15,6 +15,8 @@ export type Staff = {
   kind?: string | null;
   note?: string | null;
   mila_hours?: number | null;
+  photo_path?: string | null;
+  photo_v?: number | null;
 };
 export type Student = {
   id: string;
@@ -57,7 +59,7 @@ export const getWorld = cache(async (): Promise<World> => {
   if (isDemo()) return demoWorld();
   const sb = await createClient();
   const [staff, students, lessons, links, timetable, slotOff, classInfo] = await Promise.all([
-    sb.from('staff').select('id, name, role_title, phone, subjects, is_lead, sort, active, kind, note, mila_hours').order('sort').order('name'),
+    sb.from('staff').select('id, name, role_title, phone, subjects, is_lead, sort, active, kind, note, mila_hours, photo_path, photo_v').order('sort').order('name'),
     sb.from('students').select(STUDENT_COLS).order('class').order('name'),
     sb.from('lessons').select('id, day, hour, class, subject, teacher_id, co_teacher_id, replaces, room, status, note, from_room, needs_check').order('day').order('hour'),
     sb.from('lesson_students').select('lesson_id, student_id'),
@@ -150,3 +152,6 @@ export async function getInvites(): Promise<InviteRow[]> {
     .order('created_at', { ascending: false });
   return (data ?? []) as InviteRow[];
 }
+
+/** URL of a staff photo (served privately by the app), or undefined for initials. */
+export const photoOf = (s?: Pick<Staff, 'id' | 'photo_path' | 'photo_v'> | null) => (s?.photo_path ? `/api/photo/${s.id}?v=${s.photo_v ?? 0}` : undefined);

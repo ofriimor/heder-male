@@ -10,11 +10,16 @@ const TONES = [
 ];
 
 /** Initials on a palette tone chosen from the name — stable, so a person always has the same colour. */
-export default function Avatar({ name, size = 40, className }: { name: string; size?: number; className?: string }) {
+export default function Avatar({ name, size = 40, className, src }: { name: string; size?: number; className?: string; src?: string }) {
   const parts = name.trim().split(/\s+/);
   const initials = (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '');
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  if (src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" width={size} height={size} className={clsx('shrink-0 rounded-full object-cover', className)} style={{ width: size, height: size }} />
+    );
   return (
     <span
       aria-hidden

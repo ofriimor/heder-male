@@ -17,41 +17,57 @@ const isLight = (hex: string) => {
 
 type Slice = { label: string; value: number; color?: string; href?: string };
 
-/** Donut with a legend that carries the numbers (identity never by colour alone). */
+/**
+ * Donut: one even ring on a quiet track, rounded slice ends, small gaps between slices.
+ * The legend carries the numbers (identity is never by colour alone).
+ */
 export function Donut({ data, total, unit, center }: { data: Slice[]; total?: number; unit: string; center?: string }) {
   const sum = total ?? data.reduce((a, d) => a + d.value, 0);
-  const R = 70;
-  const r = 46;
-  let a0 = -Math.PI / 2;
-  const arcs = data
-    .filter((d) => d.value > 0)
-    .map((d, i) => {
-      const a1 = a0 + (d.value / Math.max(sum, 1)) * Math.PI * 2;
-      const large = a1 - a0 > Math.PI ? 1 : 0;
-      const p = (rad: number, ang: number) => `${80 + rad * Math.cos(ang)} ${80 + rad * Math.sin(ang)}`;
-      const full = a1 - a0 >= Math.PI * 2 - 1e-6;
-      const path = full
-        ? `M ${p(R, 0)} A ${R} ${R} 0 1 1 ${p(R, Math.PI)} A ${R} ${R} 0 1 1 ${p(R, 0)} M ${p(r, 0)} A ${r} ${r} 0 1 0 ${p(r, Math.PI)} A ${r} ${r} 0 1 0 ${p(r, 0)} Z`
-        : `M ${p(R, a0)} A ${R} ${R} 0 ${large} 1 ${p(R, a1)} L ${p(r, a1)} A ${r} ${r} 0 ${large} 0 ${p(r, a0)} Z`;
-      a0 = a1;
-      return { ...d, path, color: d.color ?? CAT[i] ?? OTHER };
-    });
+  const R = 60;
+  const W = 16;
+  const C = 2 * Math.PI * R;
+  const shown = data.filter((d) => d.value > 0).map((d, i) => ({ ...d, color: d.color ?? CAT[i] ?? OTHER }));
+  const gap = shown.length > 1 ? 4 : 0;
+  let acc = 0;
+  const arcs = shown.map((s) => {
+    const len = (s.value / Math.max(sum, 1)) * C;
+    // round caps add W/2 at each end, so draw W + gap shorter and start W/2 + gap/2 later
+    const dash = Math.max(0.001, len - W - gap);
+    const offset = -(acc + W / 2 + gap / 2);
+    acc += len;
+    return { ...s, dash, offset };
+  });
   return (
     <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
       <svg viewBox="0 0 160 160" className="donut h-40 w-40 shrink-0" role="img" aria-label={`${center ?? sum} ${unit}`}>
-        {arcs.map((s) => (
-          <path key={s.label} d={s.path} fill={s.color} stroke={isLight(s.color) ? 'rgba(18,53,78,.22)' : '#fff'} strokeWidth={isLight(s.color) ? 1 : 2} className="donut-slice">
-            <title>{`${s.label}: ${s.value} ${unit} (${Math.round((s.value / sum) * 100)}%)`}</title>
-          </path>
-        ))}
-        <text x="80" y="78" textAnchor="middle" className="fill-ink-800 font-display" fontSize="26">{center ?? sum}</text>
-        <text x="80" y="98" textAnchor="middle" className="fill-ink-500" fontSize="11">{unit}</text>
+        <g transform="rotate(-90 80 80)">
+          <circle cx="80" cy="80" r={R} fill="none" stroke="#eef3f5" strokeWidth={W} />
+          {arcs.map((s) => (
+            <circle
+              key={s.label}
+              cx="80"
+              cy="80"
+              r={R}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={W}
+              strokeLinecap={shown.length > 1 ? 'round' : 'butt'}
+              strokeDasharray={`${s.dash} ${C}`}
+              strokeDashoffset={s.offset}
+              className="donut-slice"
+            >
+              <title>{`${s.label}: ${s.value} ${unit} (${Math.round((s.value / sum) * 100)}%)`}</title>
+            </circle>
+          ))}
+        </g>
+        <text x="80" y="80" textAnchor="middle" className="fill-ink-800 font-display" fontSize="28">{center ?? sum}</text>
+        <text x="80" y="99" textAnchor="middle" className="fill-ink-500" fontSize="11">{unit}</text>
       </svg>
       <ul className="w-full min-w-0 flex-1 space-y-1.5">
         {arcs.map((s) => {
           const body = (
             <>
-              <span className={`h-3 w-3 shrink-0 rounded-[3px] ${isLight(s.color) ? 'ring-1 ring-inset ring-ink-800/20' : ''}`} style={{ background: s.color }} />
+              <span className={`h-3 w-3 shrink-0 rounded-full ${isLight(s.color) ? 'ring-1 ring-inset ring-ink-800/15' : ''}`} style={{ background: s.color }} />
               <span className="min-w-0 flex-1 truncate text-ink-700">{s.label}</span>
               <span className="num text-[15px]">{s.value}</span>
               <span className="w-10 text-left text-[12px] text-ink-400">{Math.round((s.value / sum) * 100)}%</span>

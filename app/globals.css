@@ -86,12 +86,12 @@
 .answer .reveal > li:nth-child(4) { animation-delay: .12s; } .answer .reveal > li:nth-child(n+5) { animation-delay: .16s; }
 .bar-grow { transform-origin: right; animation: grow .7s cubic-bezier(.16,1,.3,1) both; }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.donut-slice { transition: opacity .15s; transform-origin: 80px 80px; animation: pop .6s cubic-bezier(.16,1,.3,1) both; }
+.donut-slice { transition: opacity .15s; animation: fade-in .7s ease backwards; }
 .donut:hover .donut-slice { opacity: .45; }
 .donut .donut-slice:hover { opacity: 1; }
 @keyframes pop { from { opacity: 0; transform: scale(.85) rotate(-8deg); } to { opacity: 1; transform: none; } }
-.heat-cell { transition: transform .12s, box-shadow .12s; }
-a.heat-cell:hover { transform: scale(1.08); box-shadow: 0 0 0 2px #12354e; }
+.heat-cell { transition: transform .18s ease, box-shadow .18s ease; }
+a.heat-cell:hover { transform: scale(1.03); box-shadow: 0 4px 14px rgba(18,53,78,.16); }
 
 /* ---------- Page entrance: each screen unfolds top-down, softly ---------- */
 .stagger > * { animation: enter .55s cubic-bezier(.16,1,.3,1) backwards; }
@@ -151,14 +151,10 @@ html.splash-lock { overflow: hidden; }
 .splash-shape-b { width: 120vmin; height: 120vmin; bottom: -60vmin; right: -60vmin; animation: shape 1s cubic-bezier(.2,1.1,.3,1) .2s both; }
 @keyframes shape { from { transform: scale(0); } to { transform: scale(1); } }
 
-/* Exit: the centre softens out of focus, then the app slides in and pushes the yellow screen away */
-.splash-out { pointer-events: none; animation: push-out .7s cubic-bezier(.7,0,.2,1) .28s forwards; }
-.splash-out .splash-inner { animation: soften .35s ease forwards; }
-.splash-out .splash-shape-a, .splash-out .splash-shape-b { animation: grow-more .9s cubic-bezier(.4,0,.2,1) forwards; }
-@keyframes soften { to { filter: blur(10px); opacity: .55; transform: scale(.96); } }
-@keyframes grow-more { from { transform: scale(1); } to { transform: scale(1.12); } }
+/* Exit: the app slides in from the side and pushes the yellow screen away */
+.splash-out { pointer-events: none; animation: push-out .7s cubic-bezier(.7,0,.2,1) forwards; }
 @keyframes push-out { to { transform: translateX(100%); } }
-html.app-reveal main { animation: push-in .7s cubic-bezier(.7,0,.2,1) .28s backwards; }
+html.app-reveal main { animation: push-in .7s cubic-bezier(.7,0,.2,1) backwards; }
 @keyframes push-in { from { transform: translateX(-35%); opacity: .3; } }
 @keyframes fade { to { opacity: 0; } }
 

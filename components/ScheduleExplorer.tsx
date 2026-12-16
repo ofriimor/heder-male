@@ -104,10 +104,23 @@ export default function ScheduleExplorer({
     const gs = onlyCheck ? allGroups.filter((g) => g.needsCheck) : allGroups;
     if (onlyCheck) subtitle = `${gs.length} מפגשים מסומנים לבדיקה`;
     cells = fill(gs);
-    picker = (
-      <label className="inline-flex items-center gap-2 text-[14px] text-ink-600">
-        <input type="checkbox" checked={onlyCheck} onChange={(e) => setOnlyCheck(e.target.checked)} className="accent-teal-500" /> רק מה שמסומן לבדיקה
-      </label>
+    const flagged = allGroups.filter((g) => g.needsCheck).length;
+    picker = flagged > 0 && (
+      <button
+        type="button"
+        aria-pressed={onlyCheck}
+        onClick={() => setOnlyCheck((v) => !v)}
+        className={clsx(
+          'inline-flex items-center gap-2.5 rounded-full border py-1.5 pl-3 pr-1.5 text-[14px] font-semibold transition',
+          onlyCheck ? 'border-ink-800 bg-ink-800 text-white' : 'border-mist-300 bg-white text-ink-700 hover:border-ink-300',
+        )}
+      >
+        <span className={clsx('relative h-5 w-9 rounded-full transition-colors', onlyCheck ? 'bg-sun-200' : 'bg-mist-200')}>
+          <span className={clsx('absolute top-0.5 h-4 w-4 rounded-full shadow transition-all', onlyCheck ? 'left-0.5 bg-ink-800' : 'left-[18px] bg-white')} />
+        </span>
+        רק מה שמסומן לבדיקה
+        <span className={clsx('rounded-full px-2 text-[12px]', onlyCheck ? 'bg-white/15' : 'bg-sun-200 text-ink-800')}>{flagged}</span>
+      </button>
     );
   }
 
@@ -271,7 +284,7 @@ export default function ScheduleExplorer({
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-400" data-noprint>
           <span><span className="ml-1.5 inline-block h-3 w-3 translate-y-0.5 rounded-sm border-r-[3px] border-teal-500 bg-teal-50" />מפגש בחדר</span>
           {myStaffId && <span><span className="ml-1.5 inline-block h-3 w-3 translate-y-0.5 rounded-sm border-r-[3px] border-ink-800 bg-sun-100" />המפגשים שלך</span>}
-          <span><span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-sun-400" />מסומן לבדיקה</span>
+          <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-sun-200 px-1.5 text-[10px] font-bold leading-4 text-ink-800">לבדיקה</span>צריך לבדוק</span>
           <span><span className="ml-1.5 inline-block h-3 w-3 translate-y-0.5 rounded-sm bg-sun-200" />אין מענה</span>
         </p>
       )}

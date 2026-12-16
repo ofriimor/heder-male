@@ -15,9 +15,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
       <header className="mb-6">
         <div className="eyebrow mb-1">עוזר לצוות</div>
         <h1>שאלו את החדר</h1>
-        <p className="mt-1.5 max-w-xl text-[15px] text-ink-500">
-          שאלות על המערכת, המורים, הכיתות והתלמידים. התשובות מחושבות מהנתונים של החדר עצמו, ושום מידע לא יוצא מהאתר.
-        </p>
+        <p className="mt-1.5 text-[15px] text-ink-500">שאלות על המערכת, המורים, הכיתות והתלמידים</p>
       </header>
       <Assistant first={first} suggestions={SUGGESTIONS} />
     </>

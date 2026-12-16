@@ -20,7 +20,7 @@ export default async function StudentHome() {
   if (!session) redirect('/login');
   const sid = session.sid;
   const db = createAdmin();
-  const { data: student } = await db.from('students').select('id, name, class, status, questionnaire_done, code_hash').eq('id', sid).maybeSingle();
+  const { data: student } = await db.from('students').select('id, name, class, status, code_hash').eq('id', sid).maybeSingle();
   // Deleted, deactivated, or code was reset since this session began → no access.
   if (!student || student.status === 'inactive' || !student.code_hash || student.code_hash.slice(0, 16) !== session.v) redirect('/logout-student');
 
@@ -100,9 +100,6 @@ export default async function StudentHome() {
         )}
       </section>
 
-      {!student.questionnaire_done && (
-        <p className="mb-12 border-r-[3px] border-sun-400 bg-sun-100 px-4 py-3 text-[15px]">עוד לא מילאת את השאלון. אפשר לבקש אותו מהמורה בחדר.</p>
-      )}
 
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2>המערכת שלי</h2>

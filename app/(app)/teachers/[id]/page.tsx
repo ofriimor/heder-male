@@ -4,8 +4,9 @@ import WeekView from '@/components/WeekView';
 import LessonBlock from '@/components/LessonBlock';
 import StaffForm from '@/components/StaffForm';
 import Avatar from '@/components/Avatar';
+import PhotoUpload from '@/components/PhotoUpload';
 import { Modal, ConfirmButton } from '@/components/ui';
-import { getWorld } from '@/lib/data';
+import { getWorld, photoOf } from '@/lib/data';
 import { teacherProfile } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
 import { deleteStaff } from '../../actions';
@@ -42,7 +43,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
       <Link href="/teachers" data-noprint className="mb-4 inline-block text-[15px] text-ink-400 hover:text-ink-800">→ כל המורים</Link>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Avatar name={t.name} size={64} />
+          <Avatar name={t.name} size={64} src={photoOf(t)} />
           <div>
           <div className="eyebrow mb-1">{t.role_title ?? 'מורה בחדר מל"א'}</div>
           <h1>{t.name}</h1>
@@ -54,6 +55,9 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
         <div className="flex flex-wrap items-center gap-2" data-noprint>
           {isAdmin && (
             <Modal title="עריכת פרטי מורה" trigger={<button className="btn-secondary">עריכה</button>}>
+              <div className="mb-5 border-b border-mist-100 pb-5">
+                <PhotoUpload staffId={t.id} name={t.name} src={photoOf(t)} />
+              </div>
               <StaffForm s={t} />
             </Modal>
           )}

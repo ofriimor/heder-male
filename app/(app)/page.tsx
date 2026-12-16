@@ -34,6 +34,8 @@ export default async function Today() {
   const live = schoolDay && now.hour != null ? (byHour.get(now.hour) ?? []).filter((g) => g.status === 'active') : [];
   const studentsNow = new Set(live.flatMap((g) => g.studentIds)).size;
   const { noAnswer, flagged, unassigned, clashes } = issues(w);
+  const isAdmin = me.role === 'manager';
+  const myWeek = groupLessons(w.lessons.filter((l) => l.status === 'active' && !!me.staffId && (l.teacher_id === me.staffId || l.co_teacher_id === me.staffId)));
   const [, m, d] = today.split('-');
   const weeklyMeetings = new Set(w.lessons.filter((l) => l.status === 'active').map((l) => `${l.day}-${l.hour}-${l.teacher_id}`)).size;
 
@@ -125,38 +127,62 @@ export default async function Today() {
         </section>
 
         <aside className="space-y-10">
+          {isAdmin ? (
           <div>
-            <h2 className="section-title warm mb-4">דורש החלטה</h2>
-            {noAnswer.length + flagged.length + unassigned.length + clashes.length === 0 ? (
-              <p className="text-[15px] text-ink-400">אין פתוחים. הכול משובץ.</p>
-            ) : (
-              <ul className="space-y-2.5 text-[15px]">
-                {noAnswer.map((g) => (
-                  <li key={g.key} className="rounded-lg bg-sun-100 px-3.5 py-2.5">
-                    <b>אין מענה</b> · {g.classes.join(' ')}
-                    <div className="text-[13px] text-ink-500">יום {DAYS[g.day]}, שעה {g.hour}{g.lessons[0].replaces && ` · במקום ${g.lessons[0].replaces}`}</div>
-                  </li>
-                ))}
-                {clashes.map((c) => (
-                  <li key={c.student.id + c.day + c.hour} className="rounded-lg bg-sun-100 px-3.5 py-2.5">
-                    <Link href={`/students/${c.student.id}`} className="font-bold hover:underline">{c.student.name}</Link> משובץ/ת פעמיים
-                    <div className="text-[13px] text-ink-500">יום {DAYS[c.day]}, שעה {c.hour}</div>
-                  </li>
-                ))}
-                {unassigned.length > 0 && (
-                  <li className="rounded-lg bg-sun-100 px-3.5 py-2.5">
-                    <b>{count(unassigned.length, 'תלמיד אחד', 'תלמידים')}</b> בלי שיבוץ בחדר
-                    <div className="text-[13px] text-ink-500">{unassigned.slice(0, 3).map((s) => s.name).join(', ')}{unassigned.length > 3 && '…'}</div>
-                  </li>
-                )}
-                {flagged.length > 0 && (
-                  <li className="px-1 pt-1">
-                    <Link href="/schedule?check=1" className="link">{count(flagged.length, 'מפגש אחד מסומן', 'מפגשים מסומנים')} לבדיקה</Link>
-                  </li>
-                )}
+              <h2 className="section-title warm mb-4">דורש החלטה</h2>
+              {noAnswer.length + flagged.length + unassigned.length + clashes.length === 0 ? (
+                <p className="text-[15px] text-ink-400">אין פתוחים. הכול משובץ.</p>
+              ) : (
+                <ul className="space-y-2.5 text-[15px]">
+                  {noAnswer.map((g) => (
+                    <li key={g.key} className="rounded-lg bg-sun-100 px-3.5 py-2.5">
+                      <b>אין מענה</b> · {g.classes.join(' ')}
+                      <div className="text-[13px] text-ink-500">יום {DAYS[g.day]}, שעה {g.hour}{g.lessons[0].replaces && ` · במקום ${g.lessons[0].replaces}`}</div>
+                    </li>
+                  ))}
+                  {clashes.map((c) => (
+                    <li key={c.student.id + c.day + c.hour} className="rounded-lg bg-sun-100 px-3.5 py-2.5">
+                      <Link href={`/students/${c.student.id}`} className="font-bold hover:underline">{c.student.name}</Link> משובץ/ת פעמיים
+                      <div className="text-[13px] text-ink-500">יום {DAYS[c.day]}, שעה {c.hour}</div>
+                    </li>
+                  ))}
+                  {unassigned.length > 0 && (
+                    <li className="rounded-lg bg-sun-100 px-3.5 py-2.5">
+                      <b>{count(unassigned.length, 'תלמיד אחד', 'תלמידים')}</b> בלי שיבוץ בחדר
+                      <div className="text-[13px] text-ink-500">{unassigned.slice(0, 3).map((s) => s.name).join(', ')}{unassigned.length > 3 && '…'}</div>
+                    </li>
+                  )}
+                  {flagged.length > 0 && (
+                    <li className="px-1 pt-1">
+                      <Link href="/schedule?check=1" className="link">{count(flagged.length, 'מפגש אחד מסומן', 'מפגשים מסומנים')} לבדיקה</Link>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          ) : myWeek.length > 0 ? (
+            <div>
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="section-title">השבוע שלי</h2>
+                {me.staffId && <Link href={`/teachers/${me.staffId}`} className="link text-sm">כל המערכת שלי</Link>}
+              </div>
+              <ul className="space-y-2">
+                {SCHOOL_DAYS.map((dd) => {
+                  const items = myWeek.filter((g) => g.day === dd);
+                  if (!items.length) return null;
+                  return (
+                    <li key={dd} className={clsx('rounded-lg px-3.5 py-2.5 ring-1', dd === now.day ? 'bg-sun-100 ring-sun-400/50' : 'bg-white ring-mist-200')}>
+                      <div className="flex items-baseline justify-between">
+                        <b>יום {DAYS[dd]}</b>
+                        <span className="text-[13px] text-ink-400">{count(items.length, 'מפגש אחד', 'מפגשים')}</span>
+                      </div>
+                      <div className="text-[13px] text-ink-500">{items.map((g) => `שעה ${g.hour} · ${g.subject}`).join(' · ')}</div>
+                    </li>
+                  );
+                })}
               </ul>
-            )}
-          </div>
+            </div>
+          ) : null}
 
           <div>
             <div className="mb-4 flex items-baseline justify-between">

@@ -9,7 +9,7 @@ import { Gershayim } from './Logo';
  * a tiny script in <head> hides it before paint  when it was seen in the last 20 minutes.
  *
  * In: the two halves of the mark swing in and lock together, the name rises letter by letter.
- * Out: the mark softens out of focus, then the app slides in from the side, pushing the yellow screen away.
+ * Out: the app slides in from the side, pushing the yellow screen away.
  */
 /** Once per document: client-side navigations must not replay it. */
 let playedThisLoad = false;
@@ -76,7 +76,7 @@ export default function Splash() {
     window.scrollTo(0, 0);
     if (phase === 'out') {
       html.classList.add('app-reveal');
-      const t1 = setTimeout(() => setPhase('off'), 1000);
+      const t1 = setTimeout(() => setPhase('off'), 750);
       const t2 = setTimeout(() => html.classList.remove('app-reveal'), 1400);
       return () => {
         clearTimeout(t1);

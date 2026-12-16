@@ -478,3 +478,10 @@ create table if not exists webauthn_challenges (
 );
 alter table webauthn_challenges enable row level security;
 revoke all on webauthn_challenges from anon, authenticated;
+
+-- =====================================================================
+-- v7: staff profile photos (private bucket, served through the app to signed-in staff only)
+-- =====================================================================
+alter table staff add column if not exists photo_path text;
+alter table staff add column if not exists photo_v int not null default 0;
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false) on conflict (id) do nothing;

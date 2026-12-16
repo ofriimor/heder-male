@@ -1,5 +1,6 @@
 import { requireStaffer } from '@/lib/auth';
-import { getWorld } from '@/lib/data';
+import { getWorld, photoOf } from '@/lib/data';
+import PhotoUpload from '@/components/PhotoUpload';
 import { ROLE_LABEL } from '@/lib/constants';
 import { loginLabel } from '@/lib/display';
 import PasswordForm from '@/components/PasswordForm';
@@ -25,6 +26,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <dd className="mt-1">{linked ? linked.name : 'לא מקושר/ת. האדמין יכול/ה לקשר בעמוד הניהול.'}</dd>
         </div>
       </dl>
+
+      {linked && (
+        <section className="mt-10">
+          <h2 className="section-title mb-4">תמונת פרופיל</h2>
+          <PhotoUpload staffId={linked.id} name={linked.name} src={photoOf(linked)} />
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="section-title mb-2">כניסה מהירה</h2>

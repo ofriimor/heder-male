@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Brand from './Logo';
 import School from './School';
+import Avatar from './Avatar';
 import { logout } from '@/app/login/actions';
 import { ROLE_LABEL } from '@/lib/constants';
 
@@ -20,7 +21,7 @@ const ITEMS: Item[] = [
 ];
 const ADMIN: Item = { href: '/admin', label: 'ניהול', roles: ['manager'] };
 
-export default function Nav({ name, role }: { name: string; role: string }) {
+export default function Nav({ name, role, photo }: { name: string; role: string; photo?: string }) {
   const path = usePathname();
   const allow = (i: Item) => !i.roles || i.roles.includes(role);
   const items = ITEMS.filter(allow);
@@ -62,9 +63,7 @@ export default function Nav({ name, role }: { name: string; role: string }) {
         <div className="mt-auto border-t border-white/10 pt-4">
           <School tone="light" className="mb-4 px-2" />
           <Link href="/account" className={clsx('flex items-center gap-3 rounded-lg p-2 transition', on('/account') ? 'bg-white/10' : 'hover:bg-white/5')}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist-200 text-[13px] font-bold text-ink-800">
-              {name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}
-            </span>
+            <Avatar name={name} src={photo} size={36} />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[14px] font-semibold text-white">{name}</span>
               <span className="block text-[12px] text-mist-400">{ROLE_LABEL[role]} · החשבון שלי</span>
@@ -95,7 +94,7 @@ export default function Nav({ name, role }: { name: string; role: string }) {
             >
               <ChatIcon />
             </Link>
-            <UserMenu name={name} role={role} isAdmin={allow(ADMIN)} on={on} />
+            <UserMenu name={name} role={role} photo={photo} isAdmin={allow(ADMIN)} on={on} />
           </div>
         </div>
       </header>
@@ -128,7 +127,7 @@ export default function Nav({ name, role }: { name: string; role: string }) {
 }
 
 /** Mobile: one round initials button instead of loose text links. */
-function UserMenu({ name, role, isAdmin, on }: { name: string; role: string; isAdmin: boolean; on: (h: string) => boolean }) {
+function UserMenu({ name, role, photo, isAdmin, on }: { name: string; role: string; photo?: string; isAdmin: boolean; on: (h: string) => boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -151,9 +150,12 @@ function UserMenu({ name, role, isAdmin, on }: { name: string; role: string; isA
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="תפריט חשבון"
-        className={clsx('grid h-9 w-9 place-items-center rounded-full text-[13px] font-bold transition', open ? 'bg-sun-200 text-ink-900' : 'bg-mist-200 text-ink-800')}
+        className={clsx(
+          'grid h-9 w-9 place-items-center overflow-hidden rounded-full text-[13px] font-bold transition',
+          open ? 'bg-sun-200 text-ink-900 ring-2 ring-sun-200' : 'bg-mist-200 text-ink-800',
+        )}
       >
-        {initials}
+        {photo ? <Avatar name={name} src={photo} size={36} /> : initials}
       </button>
       {open && (
         <div className="menu-pop absolute left-0 top-[calc(100%+10px)] z-50 w-56 rounded-xl border border-mist-200 bg-white p-1.5 text-right shadow-[0_16px_40px_rgba(11,36,54,0.22)]">

@@ -79,6 +79,9 @@ export default function LoginPage() {
           <Mark size={88} />
           <Wordmark className="mt-4 font-display text-5xl text-ink-800" />
           <div className="mt-1.5 text-xl font-medium text-ink-600">מרחב למידה אחר</div>
+          <p className="mt-3 max-w-[19rem] text-[14px] leading-relaxed text-ink-600">
+            חדר בתוך בית הספר שבו כל תלמיד/ה לומד/ת לפי מערכת אישית וקבועה, בקבוצה קטנה ועם צוות שמלווה אותו/ה לאורך השנה.
+          </p>
         </div>
 
         <div className="rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(18,53,78,0.14)] sm:p-7">

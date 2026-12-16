@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { Modal } from '@/components/ui';
 import StaffForm from '@/components/StaffForm';
 import Avatar from '@/components/Avatar';
-import { getWorld } from '@/lib/data';
+import { getWorld, photoOf } from '@/lib/data';
 import { teacherProfile } from '@/lib/insights';
 import { requireStaffer } from '@/lib/auth';
 import { DAY_LETTER, count } from '@/lib/constants';
@@ -47,7 +47,7 @@ export default async function TeachersPage() {
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-3">
-                  <Avatar name={t.name} size={42} />
+                  <Avatar name={t.name} size={42} src={photoOf(t)} />
                   <span>
                     <span className="block font-display text-xl leading-tight group-hover:text-teal-600">{t.name}</span>
                     <span className="block text-[14px] text-ink-500">{p.subjects.join(' · ') || 'אין מפגשים משובצים'}</span>

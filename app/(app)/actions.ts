@@ -154,14 +154,13 @@ export async function saveStudent(_: Result, f: FormData): Promise<Result> {
       schedule_note: s(f, 'schedule_note'),
       personal_goal: s(f, 'personal_goal'),
       note: s(f, 'note'),
-      questionnaire_done: f.get('questionnaire_done') === 'on',
     };
     if (!row.name || !row.class) throw new Error('שם וכיתה הם שדות חובה');
     check(id ? await sb.from('students').update(row).eq('id', id) : await sb.from('students').insert(row));
   });
 }
 
-/** Student goal / note / questionnaire flag — admin only, like every other change to a student. */
+/** Student goal / note — admin only, like every other change to a student. */
 export async function saveStudentNotes(_: Result, f: FormData): Promise<Result> {
   return run(async () => {
     await requireManager();
@@ -170,7 +169,7 @@ export async function saveStudentNotes(_: Result, f: FormData): Promise<Result> 
     check(
       await createAdmin()
         .from('students')
-        .update({ personal_goal: s(f, 'personal_goal'), note: s(f, 'note'), questionnaire_done: f.get('questionnaire_done') === 'on' })
+        .update({ personal_goal: s(f, 'personal_goal'), note: s(f, 'note') })
         .eq('id', id),
     );
   });
@@ -245,6 +244,37 @@ export async function deleteStaff(id: string): Promise<Result> {
     await requireManager();
     const sb = await createClient();
     check(await sb.from('staff').delete().eq('id', id));
+  });
+}
+
+// ---------------- Staff photos ----------------
+/** A staff member may set their own photo; the admin may set anyone's. The image arrives already resized. */
+export async function setStaffPhoto(staffId: string, f: FormData): Promise<Result> {
+  return run(async () => {
+    const me = await requireStaffer();
+    if (me.role !== 'manager' && me.staffId !== staffId) throw new Error('אפשר לעדכן רק את התמונה שלך');
+    const file = f.get('photo');
+    if (!(file instanceof File) || file.size === 0) throw new Error('לא נבחרה תמונה');
+    if (file.size > 1024 * 1024 || !/^image\/(webp|jpeg|png)$/.test(file.type)) throw new Error('התמונה לא תקינה');
+    const admin = createAdmin();
+    const { data: s } = await admin.from('staff').select('photo_path, photo_v').eq('id', staffId).single();
+    if (!s) throw new Error('לא נמצא');
+    const path = `${staffId}/${randomInt(1e9)}.${file.type.split('/')[1]}`;
+    const up = await admin.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: true });
+    if (up.error) throw new Error('ההעלאה נכשלה');
+    check(await admin.from('staff').update({ photo_path: path, photo_v: (s.photo_v ?? 0) + 1 }).eq('id', staffId));
+    if (s.photo_path) await admin.storage.from('avatars').remove([s.photo_path]);
+  });
+}
+
+export async function removeStaffPhoto(staffId: string): Promise<Result> {
+  return run(async () => {
+    const me = await requireStaffer();
+    if (me.role !== 'manager' && me.staffId !== staffId) throw new Error('אפשר לעדכן רק את התמונה שלך');
+    const admin = createAdmin();
+    const { data: s } = await admin.from('staff').select('photo_path, photo_v').eq('id', staffId).single();
+    if (s?.photo_path) await admin.storage.from('avatars').remove([s.photo_path]);
+    check(await admin.from('staff').update({ photo_path: null, photo_v: (s?.photo_v ?? 0) + 1 }).eq('id', staffId));
   });
 }
 

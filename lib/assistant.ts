@@ -22,7 +22,12 @@ export type Answer = {
   grid?: { day: number; hour: number; value: number }[];
   links?: { label: string; href: string }[];
   follow?: string[];
+  /** When a short follow-up was expanded, the full question we answered */
+  understood?: string;
 };
+
+type Facts = { intent: string; p?: Parsed };
+export type AskContext = { prev?: string; asked?: string[] };
 
 export const SUGGESTIONS = [
   'מי מלמד אנגלית בשכבה ח?',
@@ -143,8 +148,9 @@ const groupLine = (g: LessonGroup) => ({
   href: `/schedule?lens=hour&d=${g.day}&h=${g.hour}`,
 });
 
-export function answer(w: World, raw: string, meStaffId: string | null): Answer {
+function core(w: World, raw: string, meStaffId: string | null, o: Facts): Answer {
   const p = parse(w, raw);
+  o.p = p;
   const t = p.t;
   if (!t) return help();
   const active = groupLessons(w.lessons.filter((l) => l.status === 'active'));
@@ -158,6 +164,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
   }
   if (p.studentTwins) return { text: 'יש כמה תלמידים בשם הזה. באיזו כיתה?', follow: p.studentTwins };
   if (/מחנך|מחנכת|מחנכים/.test(t) && (p.cls || p.grade)) {
+    o.intent = 'homeroom';
     const list = (w.classInfo ?? []).filter((c) => (p.cls ? c.class === p.cls : gradeOf(c.class) === p.grade)).sort((a, b) => sortClasses(a.class, b.class));
     if (list.length)
       return {
@@ -174,6 +181,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- Free time ----------
   if (isFree) {
+    o.intent = 'free';
     const busy = new Set((who ? active.filter((g) => g.teacher === who.name || g.coTeacher === who.name) : active).map((g) => `${g.day}-${g.hour}`));
     const days = p.day ? [p.day] : SCHOOL_DAYS;
     const free = days.flatMap((d) => HOURS.filter((h) => h.n <= 8 && !busy.has(`${d}-${h.n}`)).map((h) => ({ d, h: h.n })));
@@ -193,6 +201,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- Busiest day / hour ----------
   if (isBusiest) {
+    o.intent = 'busiest';
     if (/שעה/.test(t) && !p.hour) {
       const per = HOURS.map((h) => {
         const gs = active.filter((g) => g.hour === h.n && (!p.day || g.day === p.day));
@@ -222,6 +231,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- Teacher ranking ----------
   if (isRanking || (/למי|מי/.test(t) && /שעות|תלמידים/.test(t) && /הכי/.test(t))) {
+    o.intent = 'ranking';
     const byStudents = /תלמידים/.test(t);
     const fewest = /מעט|פחות/.test(t);
     const rows = w.staff
@@ -243,6 +253,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- Who teaches X (in grade / class) ----------
   if (isWhoTeaches || (p.subject && (p.grade || p.cls) && !isWhat && !isCount)) {
+    o.intent = 'who_teaches';
     if (!p.subject) return { text: 'איזה מקצוע? למשל: "מי מלמד אנגלית בשכבה ח?"', follow: ['מי מלמד מתמטיקה בשכבה ז?'] };
     const subj = p.subject;
     const room = active.filter((g) => cleanSubject(g.subject).includes(subj) && inClassOrGrade(g.classes, p));
@@ -279,6 +290,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- What happens at a time ----------
   if (isWhat || (p.day && p.hour && !teacher && !student && !p.cls)) {
+    o.intent = 'what';
     const d = p.day ?? nowInSchool().day;
     if (!SCHOOL_DAYS.includes(d)) return { text: 'היום אין לימודים.' };
     if (p.hour) {
@@ -300,6 +312,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- Counts ----------
   if (isCount) {
+    o.intent = 'count';
     if (/מורים|צוות|אנשי/.test(t)) {
       const room = w.staff.filter((s) => s.kind !== 'management');
       return { text: `בצוות החדר ${room.length} מורים, ועוד ${w.staff.length - room.length} בהנהלה ובפיקוח.` };
@@ -330,6 +343,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
 
   // ---------- A person or class, named on its own ----------
   if (who) {
+    o.intent = 'teacher';
     const pr = teacherProfile(w, who);
     const days = pr.days.map((d) => DAYS[d]).join(', ');
     const gs = p.day ? pr.groups.filter((g) => g.day === p.day) : pr.groups;
@@ -343,6 +357,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
     };
   }
   if (student) {
+    o.intent = 'student';
     const gs = active.filter((g) => g.studentIds.includes(student.id));
     return {
       text: gs.length
@@ -353,6 +368,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
     };
   }
   if (p.cls) {
+    o.intent = 'class';
     const gs = active.filter((g) => g.classes.includes(p.cls!));
     const info = w.classInfo?.find((c) => c.class === p.cls);
     return {
@@ -362,6 +378,7 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
     };
   }
   if (p.subject) {
+    o.intent = 'subject';
     const gs = active.filter((g) => cleanSubject(g.subject).includes(p.subject!) && inClassOrGrade(g.classes, p));
     if (gs.length)
       return {
@@ -369,8 +386,113 @@ export function answer(w: World, raw: string, meStaffId: string | null): Answer 
         rows: gs.map((g) => ({ ...groupLine(g), label: `יום ${DAYS[g.day]}, שעה ${g.hour} · ${g.teacher ?? ''}` })),
       };
   }
-  if (p.day && !p.hour) return answer(w, `מה יש ביום ${DAYS[p.day]}`, meStaffId);
+  if (p.day && !p.hour) return core(w, `מה יש ביום ${DAYS[p.day]}`, meStaffId, o);
   return help(true);
+}
+
+/**
+ * Answers a question. Within a conversation it also
+ * - understands short follow-ups ("ובשכבה ט?", "וביום שני?", "ולהודיה?") by reusing the previous question, and
+ * - suggests related next questions, skipping ones already asked.
+ */
+export function answer(w: World, raw: string, meStaffId: string | null, ctx: AskContext = {}): Answer {
+  let q = raw.trim();
+  if (ctx.prev && isFollowUp(w, q)) q = mergeFollowUp(w, ctx.prev, q);
+  const o: Facts = { intent: '' };
+  const a = core(w, q, meStaffId, o);
+  const asked = new Set([...(ctx.asked ?? []), raw, q].map((x) => norm(x)));
+  const related = suggest(w, o, a).filter((s) => !asked.has(norm(s)));
+  const follow = [...new Set([...related, ...(a.follow ?? [])])].filter((s) => !asked.has(norm(s))).slice(0, 4);
+  return { ...a, follow: follow.length ? follow : a.follow, understood: q !== raw ? q : undefined };
+}
+
+/** A short message that only changes one detail of the previous question. */
+function isFollowUp(w: World, q: string) {
+  const t = norm(q);
+  if (t.split(' ').length > 5) return false;
+  const p = parse(w, q);
+  const hasIntent = /מי|מה|מתי|כמה|איזה|איזו|למי|פנוי|עמוס|הכי/.test(t.replace(/^ו/, ''));
+  const startsWithAnd = /^ו/.test(t) || /^(ומה|ומי|ובשכבה|וביום|ובכיתה|ול)/.test(t);
+  const hasEntity = !!(p.grade || p.cls || p.day || p.hour || p.teacherId || p.subject);
+  return hasEntity && (startsWithAnd || !hasIntent);
+}
+
+function mergeFollowUp(w: World, prev: string, q: string) {
+  const pp = parse(w, prev);
+  const p = parse(w, q);
+  let m = prev;
+  const swap = (re: RegExp, val: string) => (re.test(m) ? (m = m.replace(re, val)) : (m = `${m.replace(/[?؟\s]+$/, '')} ${val}`));
+  if (p.grade) swap(/(?:ב)?שכב(?:ה|ת)\s*[זחט](?![א-ת])/, `בשכבה ${p.grade}`);
+  if (p.cls) pp.cls ? (m = m.replace(pp.cls, p.cls)) : swap(/(?:ב)?שכב(?:ה|ת)\s*[זחט](?![א-ת])/, `ב${p.cls}`);
+  if (p.day) pp.day ? (m = m.replace(new RegExp(DAYS[pp.day]), DAYS[p.day])) : (m = `${m.replace(/[?\s]+$/, '')} ביום ${DAYS[p.day]}`);
+  if (p.hour) pp.hour ? (m = m.replace(/שעה\s*\d/, `שעה ${p.hour}`)) : (m = `${m.replace(/[?\s]+$/, '')} שעה ${p.hour}`);
+  if (p.subject && pp.subject && p.subject !== pp.subject) m = m.replace(pp.subject, p.subject);
+  if (p.teacherId && pp.teacherId && p.teacherId !== pp.teacherId) {
+    const a = w.staff.find((s) => s.id === pp.teacherId)!;
+    const b = w.staff.find((s) => s.id === p.teacherId)!;
+    m = m.replace(norm(a.name), b.name).replace(norm(a.name).split(' ')[0], b.name);
+  }
+  return m.trim().replace(/\?*$/, '?');
+}
+
+/** Next questions that build on what was just asked — always ones the engine can answer. */
+function suggest(w: World, o: Facts, a: Answer): string[] {
+  const p = o.p;
+  if (!p) return [];
+  const otherGrade = GRADES.find((g) => g !== (p.grade ?? (p.cls ? gradeOf(p.cls) : '')));
+  const nextDay = (d?: number) => SCHOOL_DAYS[((d ?? 1) % 5)];
+  const firstName = (n?: string | null) => (n ?? '').split(' ')[0];
+  const teacherName = p.teacherId ? w.staff.find((s) => s.id === p.teacherId)?.name : undefined;
+  const topBar = a.bars?.[0]?.label;
+  const firstRow = a.rows?.[0]?.label;
+  switch (o.intent) {
+    case 'who_teaches': {
+      const t1 = firstRow && w.staff.some((s) => s.name === firstRow) ? firstRow : undefined;
+      return [
+        t1 && `מתי ${t1} פנוי/ה?`,
+        t1 && `כמה תלמידים יש ל${t1}?`,
+        p.subject && otherGrade && `מי מלמד ${p.subject} בשכבה ${otherGrade}?`,
+        p.subject && `${p.subject}`,
+      ].filter(Boolean) as string[];
+    }
+    case 'free':
+      return teacherName
+        ? [`${teacherName}`, `כמה תלמידים יש ל${teacherName}?`, 'מתי החדר פנוי?']
+        : [p.day ? `מה יש בחדר ביום ${DAYS[p.day]}?` : 'מה יש בחדר עכשיו?', p.day ? `מתי החדר פנוי ביום ${DAYS[nextDay(p.day)]}?` : 'מתי החדר פנוי ביום ראשון?', 'איזה יום הכי עמוס?'];
+    case 'busiest': {
+      const day = topBar && /^יום /.test(topBar) ? topBar.replace('יום ', '') : undefined;
+      return [/שעה/.test(p.t) ? 'איזה יום הכי עמוס?' : 'איזו שעה הכי עמוסה?', day && `מה יש בחדר ביום ${day}?`, 'מתי החדר פנוי?', 'למי יש הכי הרבה שעות?'].filter(Boolean) as string[];
+    }
+    case 'ranking': {
+      const byStudents = /תלמידים/.test(p.t);
+      return [byStudents ? 'למי יש הכי הרבה שעות?' : 'למי יש הכי הרבה תלמידים?', topBar && `מתי ${topBar} פנוי/ה?`, topBar && `${topBar}`, /מעט|פחות/.test(p.t) ? 'למי יש הכי הרבה שעות?' : 'למי יש הכי מעט שעות?'].filter(Boolean) as string[];
+    }
+    case 'what': {
+      const d = p.day ?? nowInSchool().day;
+      return [p.hour && p.hour < 9 ? `מה יש בחדר ביום ${DAYS[d]} שעה ${p.hour + 1}?` : undefined, `מתי החדר פנוי ביום ${DAYS[d]}?`, 'איזה יום הכי עמוס?'].filter(Boolean) as string[];
+    }
+    case 'count':
+      return [
+        p.grade ? `כמה תלמידים בשכבה ${otherGrade}?` : 'כמה תלמידים בשכבה ח?',
+        /מועמד/.test(p.t) ? 'כמה תלמידים פעילים יש?' : 'כמה מועמדים יש?',
+        'למי יש הכי הרבה תלמידים?',
+      ];
+    case 'teacher':
+      return teacherName ? [`מתי ${teacherName} פנוי/ה?`, `כמה תלמידים יש ל${teacherName}?`, 'למי יש הכי הרבה שעות?'] : [];
+    case 'student': {
+      const s = w.students.find((x) => x.id === p.studentId);
+      return s ? [`${s.class}`, `מי המחנך של ${s.class}?`] : [];
+    }
+    case 'class':
+      return p.cls ? [`מי המחנך של ${p.cls}?`, `כמה תלמידים בכיתה ${p.cls}?`, `מי מלמד אנגלית ב${p.cls}?`] : [];
+    case 'homeroom':
+      return p.cls ? [`${p.cls}`, `כמה תלמידים בכיתה ${p.cls}?`] : p.grade ? [`מחנכים בשכבה ${otherGrade}`, `כמה תלמידים בשכבה ${p.grade}?`] : [];
+    case 'subject':
+      return p.subject ? [`מי מלמד ${p.subject} בשכבה ז?`, `מי מלמד ${p.subject} בשכבה ח?`] : [];
+    default:
+      return [];
+  }
+  void firstName;
 }
 
 function help(missed = false): Answer {
