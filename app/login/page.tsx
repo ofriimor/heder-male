@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -30,7 +31,7 @@ export default function LoginPage() {
         <div className="mb-7 flex flex-col items-center text-center">
           <Mark size={88} />
           <Wordmark className="mt-4 font-display text-5xl text-ink-800" />
-          <div className="mt-1.5 font-display text-xl text-ink-700">מרחב למידה אחר</div>
+          <div className="mt-1.5 text-xl font-medium text-ink-600">מרחב למידה אחר</div>
         </div>
 
         <div className="rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(18,53,78,0.14)] sm:p-7">
@@ -74,7 +75,17 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="mt-8 text-center font-display text-[17px] text-ink-700">כִּי עוֹד אַאֲמִין גַּם בָּאָדָם</p>
+        <figure className="mx-auto mt-9 flex max-w-xs items-center gap-4">
+          <img src="/brand/school-ink.svg" alt="סמל בית הספר איש שלום" width={56} height={46} className="h-[46px] w-14 shrink-0" />
+          <div className="border-r border-ink-800/15 pr-4">
+            <blockquote className="font-display text-[17px] leading-snug text-ink-800">
+              כִּי עוֹד אַאֲמִין גַּם בָּאָדָם,
+              <br />
+              גַּם בְּרוּחוֹ, רוּחַ עָז
+            </blockquote>
+            <figcaption className="mt-1 text-[12px] text-ink-600">שאול טשרניחובסקי · בית ספר איש שלום</figcaption>
+          </div>
+        </figure>
       </div>
     </main>
   );

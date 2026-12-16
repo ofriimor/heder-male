@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import Nav from '@/components/Nav';
 import Splash from '@/components/Splash';
-import { greetingFor } from '@/lib/greeting';
 import { requireStaffer } from '@/lib/auth';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -13,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="lg:flex">
-      <Splash greeting={greetingFor(me.name)} />
+      <Splash />
       <Nav name={me.name} role={me.role} />
       <div className="relative min-w-0 flex-1">
         <div aria-hidden className="top-band pointer-events-none absolute inset-x-0 top-0 h-[210px] lg:h-[250px]" />

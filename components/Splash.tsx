@@ -6,10 +6,10 @@ import { Gershayim } from './Logo';
 /**
  * Opening animation, once per browser session (tap to skip).
  * The two halves of the mark sweep in from both sides and click together, the name drops in
- * letter by letter, "מרחב למידה אחר" rises, then a short greeting.
+ * letter by letter, "מרחב למידה אחר" rises.
  * The yellow screen rolls up like a blind into the yellow band at the top of the app.
  */
-export default function Splash({ greeting }: { greeting: string }) {
+export default function Splash() {
   const [phase, setPhase] = useState<'off' | 'on' | 'out'>('off');
 
   useEffect(() => {
@@ -51,13 +51,12 @@ export default function Splash({ greeting }: { greeting: string }) {
             <span className="splash-gersh inline-flex" style={{ animationDelay: '1.05s' }}><Gershayim /></span>
             <span className="splash-letter inline-block" style={{ animationDelay: '.92s' }}>א</span>
           </div>
-          <div className="splash-tag mx-auto mt-3 inline-block font-display text-2xl text-ink-800 sm:text-3xl">
+          <div className="splash-tag mx-auto mt-3 inline-block text-xl font-medium text-ink-600 sm:text-2xl">
             מרחב למידה אחר
           </div>
         </div>
       </div>
 
-      <div className="splash-greet absolute inset-x-0 bottom-[14%] px-6 text-center font-display text-2xl text-ink-700">{greeting}</div>
     </div>
   );
 }
