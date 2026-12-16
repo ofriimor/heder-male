@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
 import { Modal } from '@/components/ui';
-import { CreateUserForm, UserRowView } from '@/components/AdminUsers';
+import { InviteForm, InviteRowView, UserRowView } from '@/components/AdminUsers';
 import UndoButton from '@/components/UndoButton';
 import ExcelImport from '@/components/ExcelImport';
-import { getAudit, getUsers, getWorld } from '@/lib/data';
+import { getAudit, getInvites, getUsers, getWorld } from '@/lib/data';
 import { getStaffer } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ const OP: Record<string, string> = { INSERT: 'הוספה', UPDATE: 'עדכון',
 export default async function AdminPage() {
   const me = await getStaffer();
   if (me?.role !== 'manager') redirect('/');
-  const [w, users, audit] = await Promise.all([getWorld(), getUsers(), getAudit()]);
+  const [w, users, audit, invites] = await Promise.all([getWorld(), getUsers(), getAudit(), getInvites()]);
   const nameOf = new Map(users.map((u) => [u.id, u.full_name]));
   const label = (r: Record<string, unknown> | null) => (r ? String(r.name ?? r.title ?? r.subject ?? r.class ?? '') : '');
   const admins = users.filter((u) => u.role === 'manager').length;
@@ -36,12 +36,13 @@ export default async function AdminPage() {
       <section className="mb-14">
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="section-title">משתמשים והרשאות</h2>
-          <Modal title="משתמש/ת חדש/ה" trigger={<button className="btn-accent">משתמש/ת חדש/ה</button>}>
-            <CreateUserForm staff={w.staff} />
+          <Modal title="הזמנת איש/אשת צוות" trigger={<button className="btn-accent">הזמנה בקוד</button>}>
+            <InviteForm />
           </Modal>
         </div>
         <ul className="panel divide-y divide-mist-200">
           {users.map((u) => <UserRowView key={u.id} u={u} staff={w.staff} me={me.id} />)}
+          {invites.map((i) => <InviteRowView key={i.id} id={i.id} role={i.role} expires={i.expires_at} />)}
         </ul>
         <p className="mt-3 text-[13px] text-ink-400">
           משתמש שמקושר למורה רואה את המפגשים שלו מסומנים, ואת התלמידים שלו ביומן. תלמידים נכנסים עם קוד אישי מכרטיס התלמיד.

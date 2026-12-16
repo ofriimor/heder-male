@@ -2,6 +2,7 @@
 import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
+import Link from 'next/link';
 import { staffLogin } from './actions';
 import { Lockup } from '@/components/Logo';
 import School from '@/components/School';
@@ -45,7 +46,7 @@ export default function LoginPage() {
       <section className="flex flex-col justify-center bg-white px-6 py-12 sm:px-14">
         <div className="mx-auto w-full max-w-sm">
           <h1 className="mb-2">כניסה</h1>
-          <p className="mb-8 text-[15px] text-ink-500">פרטי הכניסה מתקבלים מאחראית החדר.</p>
+          <p className="mb-8 text-[15px] text-ink-500">צוות נכנס עם מספר טלפון וסיסמה. תלמידים עם הקוד האישי.</p>
 
           <div className="seg mb-7 flex w-full">
             <button type="button" onClick={() => setTab('staff')} className={clsx('seg-item flex-1 py-2', tab === 'staff' && 'seg-item-on')}>צוות</button>
@@ -55,8 +56,8 @@ export default function LoginPage() {
           {tab === 'staff' ? (
             <form action={action} className="space-y-4">
               <div>
-                <label className="label" htmlFor="email">אימייל</label>
-                <input id="email" name="email" type="email" dir="ltr" autoComplete="username" required className="input h-11" />
+                <label className="label" htmlFor="email">מספר טלפון</label>
+                <input id="email" name="email" type="text" inputMode="email" dir="ltr" autoComplete="username" placeholder="050-0000000" required className="input h-11" />
               </div>
               <div>
                 <label className="label" htmlFor="password">סיסמה</label>
@@ -64,6 +65,9 @@ export default function LoginPage() {
               </div>
               {state?.error && <p className="text-[14px] text-[#b4372f]">{state.error}</p>}
               <button disabled={pending} className="btn-primary h-11 w-full text-[15px]">{pending ? 'נכנסים…' : 'כניסה'}</button>
+              <p className="pt-2 text-center text-[14px] text-ink-500">
+                קיבלת קוד הזמנה? <Link href="/join" className="link">להצטרפות</Link>
+              </p>
             </form>
           ) : (
             <form onSubmit={studentLogin} className="space-y-4">

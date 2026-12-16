@@ -137,3 +137,16 @@ export async function getAudit(limit = 40): Promise<AuditRow[]> {
 
 export const isOff = (off: SlotOff[], scope: string, ref: string, day: number, hour: number) =>
   off.some((o) => o.scope === scope && o.ref === ref && o.day === day && o.hour === hour);
+
+export type InviteRow = { id: string; role: string; created_at: string; expires_at: string };
+/** Open (unused, unexpired) invites — admin screen only. */
+export async function getInvites(): Promise<InviteRow[]> {
+  if (isDemo()) return [];
+  const { data } = await createAdmin()
+    .from('invites')
+    .select('id, role, created_at, expires_at')
+    .is('used_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false });
+  return (data ?? []) as InviteRow[];
+}

@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { randomInt } from 'crypto';
 import { createClient, createAdmin } from '@/lib/supabase/server';
 import { requireEditor, requireManager, requireStaffer } from '@/lib/auth';
+import { hashInvite, newInviteCode } from '@/lib/accounts';
 import { hashStudentCode } from '@/lib/student-session';
 
 export type Result = { ok?: true; error?: string; value?: string } | null;
@@ -247,30 +248,32 @@ export async function deleteStaff(id: string): Promise<Result> {
 }
 
 // ---------------- Users (admin) ----------------
-/** Creates a login with a one-time password. No email service needed; the user must change it on first sign-in. */
-export async function createUser(_: Result, f: FormData): Promise<Result> {
+/** Creates a one-time invite code (valid 7 days). The new staff member signs up with it at /join. */
+export async function createInvite(role: string): Promise<Result> {
   try {
-    await requireManager();
-    const email = s(f, 'email')?.toLowerCase();
-    const full_name = s(f, 'full_name') ?? '';
-    const role = s(f, 'role') ?? 'staff';
-    const staff_id = s(f, 'staff_id') ?? '';
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('אימייל לא תקין');
-    if (!full_name) throw new Error('חסר שם');
+    const me = await requireManager();
     if (!['manager', 'staff', 'viewer'].includes(role)) throw new Error('הרשאה לא תקינה');
-    const password = tempPassword();
-    const { error } = await createAdmin().auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name, role, staff_id, must_change_password: true },
-    });
-    if (error) throw new Error(/already/.test(error.message) ? 'כבר קיים משתמש עם האימייל הזה' : error.message);
-    revalidatePath('/admin');
-    return { ok: true, value: password };
+    const admin = createAdmin();
+    for (let i = 0; i < 5; i++) {
+      const code = newInviteCode();
+      const { error } = await admin.from('invites').insert({ code_hash: hashInvite(code), role, created_by: me.id });
+      if (!error) {
+        revalidatePath('/admin');
+        return { ok: true, value: code };
+      }
+      if (!error.message.includes('duplicate')) throw new Error(error.message);
+    }
+    throw new Error('נסו שוב');
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'שגיאה' };
   }
+}
+
+export async function cancelInvite(id: string): Promise<Result> {
+  return run(async () => {
+    await requireManager();
+    check(await createAdmin().from('invites').delete().eq('id', id).is('used_at', null));
+  });
 }
 
 export async function resetUserPassword(userId: string): Promise<Result> {

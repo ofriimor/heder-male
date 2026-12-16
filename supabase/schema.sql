@@ -434,3 +434,20 @@ create policy u_track on track for update using (is_manager()) with check (is_ma
 -- One-time data syncs applied by scripts/migrate.mjs (keyed by content hash)
 create table if not exists applied_syncs (hash text primary key, at timestamptz not null default now());
 alter table applied_syncs enable row level security;
+
+-- =====================================================================
+-- v5: invite codes — the admin creates a code, the new staff member signs up with it
+-- (no email needed: phone number + own password). Server-only table.
+-- =====================================================================
+create table if not exists invites (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text not null unique,
+  role app_role not null default 'staff',
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '7 days',
+  used_at timestamptz,
+  used_by uuid references auth.users(id) on delete set null
+);
+alter table invites enable row level security;
+revoke all on invites from anon, authenticated;
